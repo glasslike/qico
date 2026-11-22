@@ -155,6 +155,28 @@ Taken from the nodelist only, without substs. The log receives the address, stat
 
 Nothing is read until you first open the screen with `l`/`L`. The list is the local calendar day, from local midnight through now, oldest first, and at most **4096** sessions. A short tail (a binlog record still being written) is left until the next check.
 
+```
+┌─[0/1] Session log                                                  16:12:19 ─┐
+│ In   : 16:12:04                                                  [pwd] [lst] │
+│ Addr : 2:203/910.3                                                  00:00:00 │
+│ Rabarber-3, Somewhere                                   Sysop: Alex Matrosov │
+│──────────────────────────────────────────────────────────────────────────────│
+│ Peer: 192.168.100.1                                                          │
+│ Received                                                                Sent │
+│ 0 files                                                              2 files │
+│ 0 bytes                                                                  76k │
+├──────────────────────────────────────────────────────────────────────────────┤
+│Start Time  DPLA Address       Rcv  Snt  Info                                 │
+│22/11 15:03 IPL  2:203/0      2.0k    0  NC203, b@felten.se; SДve, Sweden; Bj.│
+│22/11 15:07 IPL  2:240/1120   9.7k    0  AMBROSIA (line 24); Heringen (Werra).│
+│22/11 15:10 IPL  2:5020/715   1.4k    0  New World; Moscow,USSR; Alex Barinov.│
+│22/11 15:12 IPL  2:203/0       38k    0  NC203, b@felten.se; SДve, Sweden; Bj.│
+│22/11 16:11 IPL  2:203/910.1     0  12k  FidoMailMobile; Skelleftea, Sweden; .│
+│22/11 16:12 IPL  2:203/910.3     0  76k  Rabarber-3; Somewhere; Alex Matrosov.│
+└[Total: In/Out 305/15, Failed 4, Traffic 1.4M, Rcv/Snt 841k/554k             ]┘
+ F1, Leave, All/Zeroes/Failed only, Up/Dn, PgUp/PgDn, Quit       qcc-0.60.5-dev
+```
+
 While the view is open and the current window is master, the same once-a-second tick that redraws the clock checks the file size. An unchanged size does not reread the records. Growth appends only the new tail. A shorter or empty file, from rotation or from the daemon repairing the tail, reloads the day. Moving to a line window hides the list and stops the check; the rows already loaded stay. Coming back to master checks the size and reads what was appended in the meantime. Closing with `l`/`L` stops the check as well. Opening it again reads only that new tail, unless the file shrank. If the cursor was on the last row, it follows sessions that were just appended.
 
 ### List
