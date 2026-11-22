@@ -1,43 +1,43 @@
 #!/bin/sh
-#qico.stat - генератор статистики для мэйлера qico
+#qico.stat - session statistics generator for the qico mailer
 
-#Отредактируйте stat.run и запустите.
-#Для нормальной работы нужен gawk. 
+#Edit stat.run, then run it.
+#gawk is required. 
 
 #*******************************Changes***************************************
 # v0.3
 # ~~~~~
-# + Собрал все в кучу, теперь достаточно запустить stat.run 
+# + Gathered into one place; running stat.run is now enough 
 # v0.2
 # ~~~~~
-# + Сортировка по линиям  
-# + Средний (э.. весьма средний :) cps 
-# + Отныне qico.stat это два независимых скрипта qhistory и qlinks
+# + Sorting by line  
+# + Average (a very rough one) cps 
+# + qico.stat is now two independent scripts, qhistory and qlinks
 #*****************************************************************************
 #* mailto: Dmitriy Filichev 2:5030/347.36 ; 2:5030/1230.10; filichev@chat.ru *
 #*****************************************************************************
 
 ##############################################################################
 #	        		 Config qico.stat v 0.3                                    #
-# Это главный запускаемый файл qico.stat 
-# Полезно запускать по крону в конце дня (ночи)
+# This is the main qico.stat entry point 
+# Useful to run from cron at the end of the day (overnight)
 #
 # Dmitriy Filichev filichev@chat.ru, 2:5030/347.36; 2:5030/1230.10
 #                                 St.Petersburg, 2000
 ##############################################################################
-#Путь к скриптам qhistory, qlinks
+# Path to the qhistory and qlinks scripts
 scripts_path="/fido/scripts" 
-#Имя log-файла с history qico
+# qico history log file name
 logfile="/fido/log/history"
-#В какую ньюс-группу постить
+# News group to post into
 area="local.statistica"
-#Имя и адрес робота от которого осуществляется постинг в ньюсы
-#Кстати, указывайте домен полностью, а то inews ругается
+# Name and address of the robot that posts to news
+# Use a fully qualified domain, or inews complains
 robotname="StatRobot <news@localhost.localdomail>"
-#Этот текст будет в сабже статьи
+# This text is used as the article subject
 dt=`date`
-A="История CONNECTов за $dt" 
-B="Стат. по линкам за $dt"
+A="CONNECT history for $dt" 
+B="Link statistics for $dt"
 ##############################################################################
 $scripts_path/qhistory<$logfile | /usr/bin/inews -S -f "$robotname" -t "$A" -n "$area"
 $scripts_path/qlinks<$logfile | /usr/bin/inews -S -f "$robotname" -t "$B" -n "$area"
