@@ -63,50 +63,113 @@
 
 
 
+#ifdef AF_INET6
 /*
- * An IPv4 client accepted on a dual-stack IPv6 socket is reported by
- * the kernel as an IPv4-mapped IPv6 address (::ffff:a.b.c.d, RFC 4291).
- * getnameinfo(NI_NUMERICHOST) prints that prefix. The listening socket
- * stays as systemd opened it; only the numeric text used in logs is
- * rewritten to the embedded IPv4 address. A real IPv6 peer is unchanged.
+ * IPv4-mapped IPv6 prefix (::ffff:/96, RFC 4291). An IPv4 client accepted
+ * on a dual-stack IPv6 socket (typical systemd ListenStream) arrives as
+ * this form. Numeric logging and reverse DNS both need the embedded IPv4.
+ */
+static const unsigned char ipv4_mapped_prefix[12] = {
+	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xff, 0xff
+};
+#endif
+
+
+/*
+ * If addr is IPv4-mapped IPv6, copy the embedded IPv4 into *v4 and return 1.
+ * Otherwise leave *v4 untouched and return 0. Real IPv6 and native IPv4
+ * are not mapped.
+ */
+static int ipv4_from_mapped(const struct sockaddr *addr, socklen_t salen,
+		struct in_addr *v4)
+{
+#ifdef AF_INET6
+	const struct sockaddr_in6 *sin6;
+
+	if ( !addr || !v4 || addr->sa_family != AF_INET6 )
+		return 0;
+	if ( salen < (socklen_t) sizeof( *sin6 ))
+		return 0;
+
+	sin6 = (const struct sockaddr_in6 *) addr;
+	if ( memcmp( sin6->sin6_addr.s6_addr, ipv4_mapped_prefix, 12 ) != 0 )
+		return 0;
+
+	memcpy( v4, sin6->sin6_addr.s6_addr + 12, sizeof( *v4 ));
+	return 1;
+#else
+	(void) addr;
+	(void) salen;
+	(void) v4;
+	return 0;
+#endif
+}
+
+
+/*
+ * An IPv4 client on a dual-stack socket is reported as ::ffff:a.b.c.d.
+ * getnameinfo(NI_NUMERICHOST) would print that prefix. The listening
+ * socket stays as systemd opened it; only the numeric text used in logs
+ * is rewritten to the embedded IPv4 address. A real IPv6 peer is unchanged.
  *
  * Returns 1 when buf holds a numeric address.
  */
 static int numeric_peer(const struct sockaddr *addr, socklen_t salen,
 		char *buf, size_t buflen)
 {
-	static const unsigned char v4mapped[12] = {
-		0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xff, 0xff
-	};
+	struct in_addr v4;
 
-#ifdef AF_INET6
-	if ( addr && addr->sa_family == AF_INET6
-		&& salen >= (socklen_t) sizeof( struct sockaddr_in6 )) {
-		const struct sockaddr_in6 *sin6 = (const struct sockaddr_in6 *) addr;
-		struct in_addr v4;
+	if ( ipv4_from_mapped( addr, salen, &v4 )
+		&& inet_ntop( AF_INET, &v4, buf, buflen ))
+		return 1;
 
-		if ( memcmp( sin6->sin6_addr.s6_addr, v4mapped, 12 ) == 0 ) {
-			memcpy( &v4, sin6->sin6_addr.s6_addr + 12, 4 );
-			if ( inet_ntop( AF_INET, &v4, buf, buflen ))
-				return 1;
-		}
-	}
-#endif
 	return getnameinfo( addr, salen, buf, buflen, NULL, 0, NI_NUMERICHOST ) == 0;
 }
 
 
-/* Returns hostname or ip address */
+/*
+ * Returns hostname or ip address for the inbound peer log line.
+ *
+ * With resolvehostname yes, reverse DNS uses NI_NAMEREQD. For an
+ * IPv4-mapped peer the PTR query is done on a temporary AF_INET
+ * sockaddr so the resolver looks up in-addr.arpa for a.b.c.d — the
+ * same address numeric_peer prints. Querying the mapped AF_INET6 form
+ * directly is unreliable across libc/NSS stacks (systemd dual-stack
+ * accept path). Native IPv4/IPv6 peers are reverse-resolved as before.
+ * Failure still falls back to the numeric address only.
+ */
 char *get_hostname(struct sockaddr *addr, socklen_t salen, char *host, int len)
 {
 	char ipaddr[MAXHOSTNAMELEN + 1];
 	char hostbuf[MAXHOSTNAMELEN + 1];
 	int niErr = 1;
+	struct in_addr v4;
+	struct sockaddr_storage ptr_sa;
+	const struct sockaddr *ptr_addr = addr;
+	socklen_t ptr_len = salen;
 
 	if ( !numeric_peer( addr, salen, ipaddr, sizeof( ipaddr )))
 		ipaddr[0] = '\0';
-	if ( cfgi( CFG_RESOLVEHOSTNAME ))
-		niErr = getnameinfo( addr, salen, hostbuf, sizeof(hostbuf), NULL, 0, NI_NAMEREQD );
+
+	if ( cfgi( CFG_RESOLVEHOSTNAME )) {
+		if ( ipv4_from_mapped( addr, salen, &v4 )) {
+			struct sockaddr_in *sin = (struct sockaddr_in *) &ptr_sa;
+
+			/*
+			 * Zero the whole storage so unused fields (port, sin_zero,
+			 * and sin_len on BSD) do not carry stack garbage into
+			 * getnameinfo. Only family and address are significant
+			 * for a PTR lookup.
+			 */
+			memset( &ptr_sa, 0, sizeof( ptr_sa ));
+			sin->sin_family = AF_INET;
+			sin->sin_addr = v4;
+			ptr_addr = (struct sockaddr *) &ptr_sa;
+			ptr_len = (socklen_t) sizeof( *sin );
+		}
+		niErr = getnameinfo( ptr_addr, ptr_len, hostbuf, sizeof( hostbuf ),
+			NULL, 0, NI_NAMEREQD );
+	}
 
 	if ( niErr == 0 )
 		snprintf( host, len, "%s (%s)", hostbuf, ipaddr );

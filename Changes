@@ -3,6 +3,11 @@ Version 0.60.5-dev
 - binkp: ND and NDA, as specified in FSP-1027 Draft-1.
 - qcc session log: the Info column lists system, location, and
   sysop before the peer address. A failure phrase still comes first.
+- fix resolvehostname: reverse DNS for an IPv4-mapped peer
+  (::ffff:a.b.c.d on systemd dual-stack accept) uses a temporary
+  AF_INET sockaddr (in-addr.arpa), not the mapped AF_INET6 form.
+  Without this, `resolvehostname yes` often logged only the IP
+  even when PTR existed.
 
 
 Version 0.60.4
