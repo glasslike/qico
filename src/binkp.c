@@ -1402,6 +1402,27 @@ static int binkp_disk_name(const char *wire, char *dst, size_t dstsz)
  */
 #define BINKP_REPEAT_MAX 3
 
+/*
+ * Bytes already in inbound/tmp for this offer: a shorter regular file
+ * with the same mtime, or 0 when reception starts at the beginning.
+ * Does not open the file. M_GET is answered with this length.
+ */
+static long binkp_resume_have(const char *disk, long fsize, time_t local)
+{
+	char		p[MAX_PATH + 5];
+	struct stat	sb;
+
+	if ( fsize <= 0 || !disk || !*disk || !cfgs( CFG_INBOUND ))
+		return 0;
+	if ( !pathfit( p, sizeof( p ), cfgs( CFG_INBOUND ), "/tmp/", disk ))
+		return 0;
+	if ( stat( p, &sb ) || !S_ISREG( sb.st_mode ))
+		return 0;
+	if ( sb.st_size <= 0 || sb.st_size >= fsize || sb.st_mtime != local )
+		return 0;
+	return (long) sb.st_size;
+}
+
 static int binkp_repeat_limit(BPS *bp, const char *fname, long fsize)
 {
 	if ( bp->rfname && bp->rpt_size == fsize && fname
@@ -1617,9 +1638,26 @@ static int M_file(BPS *bp, byte *arg)
 	}
 
 	/*
-	 * rxopen() does not log. "start recv" is only true once this
-	 * offer is the bytes themselves. Offset -1, and any offer
-	 * that does not match the temp, is answered with M_GET.
+	 * Offset -1, or an offer that is not at the resume point, is
+	 * M_GET. The file is opened only when the offer matches.
+	 */
+	{
+		long have = binkp_resume_have( disk, fsize, local );
+
+		if ( foffs == -1 || foffs != have ) {
+			if ( !( bp->opt_nr & O_THEY ))
+				bp->opt_nr |= O_THEY;
+			DEBUG(('B',2,"GET \"%s\" from %ld (offer %ld)",
+				disk, have, foffs ));
+			msgs( BPM_GET, "%s %lu %s %ld", bp->rfname, (long) fsize,
+				bp->rftime ? bp->rftime : "0", have );
+			return 1;
+		}
+	}
+
+	/*
+	 * Offer matches our resume point (including 0). rxopen() does
+	 * not log; "start recv" is once the bytes will follow.
 	 */
 	switch( rxopen( disk, local, fsize, &rxfd )) {
 	case FOP_ERROR:
@@ -1636,34 +1674,16 @@ static int M_file(BPS *bp, byte *arg)
 		break;
 
 	case FOP_OK:
-		if ( foffs != -1 ) {
-			if ( !( bp->opt_nr & O_THEY ))
-				bp->opt_nr |= O_THEY;
-			bp->recv_file = 1;
-			bp->rxpos = 0;
-			rx_log_start();
-			break;
-		}
-
 	case FOP_CONT:
 		/*
-		 * A short temp is already on disk. Offset -1 asks
-		 * where to resume, and a different offset is answered
-		 * with M_GET too. The offset that names the byte we
-		 * already have is the tail itself: read it. Leaving
-		 * recv_file clear dropped that tail, so a file cut
-		 * by a lost link could never be finished.
+		 * The offer is at the resume point. FOP_CONT continues a
+		 * short temp; FOP_OK starts at offset 0.
 		 */
-		if ( foffs >= 0 && (off_t) foffs == recvf.soff ) {
-			bp->recv_file = 1;
-			bp->rxpos = (size_t) recvf.soff;
-			rx_log_start();
-			break;
-		}
-		DEBUG(('B',2,"trying to get file \"%s\" from offset %ld",
-			recvf.fname, (long) recvf.soff ));
-		msgs( BPM_GET, "%s %lu %s %ld", bp->rfname, (long) recvf.ftot,
-			bp->rftime, (long) recvf.soff );
+		if ( !( bp->opt_nr & O_THEY ))
+			bp->opt_nr |= O_THEY;
+		bp->recv_file = 1;
+		bp->rxpos = (size_t) recvf.soff;
+		rx_log_start();
 		break;
 	}
 

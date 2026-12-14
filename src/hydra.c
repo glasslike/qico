@@ -2486,10 +2486,14 @@ int hydra_send(char *txpathname, char *txalias)
         /* }/+while(txState&&pkttype) */
     } while (txState);
 
+    /*
+     * Still open means the transfer was not acknowledged. Suspend
+     * it: a partial stays out of inbound and is not counted.
+     */
     if ( txfd )
-        txclose( &txfd, ( res == XFER_OK ) ? FOP_OK : FOP_ERROR );
+        txclose( &txfd, ( res == XFER_OK ) ? FOP_SUSPEND : FOP_ERROR );
     if ( rxfd )
-        rxclose( &rxfd, ( res == XFER_OK ) ? FOP_OK : FOP_ERROR );
+        rxclose( &rxfd, ( res == XFER_OK ) ? FOP_SUSPEND : FOP_ERROR );
 
 
     if ( res == XFER_ABORT ) {

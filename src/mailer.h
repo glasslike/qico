@@ -99,6 +99,9 @@ int	emsi_recv(int, ninfo_t *);
 
 /* protfm.c */
 void	prot_ftime_utc(int);
+void	prot_files_reset(void);
+int	prot_files_rcvd(void);
+int	prot_files_sent(void);
 int	rxopen(char *, time_t, off_t, FILE **);
 void	rx_log_start(void);
 int	rxclose(FILE **, int);

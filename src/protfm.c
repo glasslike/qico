@@ -184,6 +184,10 @@ int rxopen(char *name, time_t rtime, off_t rsize, FILE **f)
 	recvf.mtime = ftime_is_utc ? rtime : rtime - gmtoff( recvf.start );
 	recvf.ftot=rsize;
 	if(recvf.toff+rsize > recvf.ttot) recvf.ttot+=rsize;
+	/*
+	 * qcc "file N of M" for the file in progress. The accepted
+	 * count is prot_files_rcvd(), after the rename into inbound.
+	 */
 	recvf.nf++;if(recvf.nf>recvf.allf) recvf.allf++;
 	IFPerl(if((rc=perl_on_recv())!=FOP_OK)return rc);
 	if(whattype(name)==IS_PKT&&(rsize==60||!rsize)&&cfgi(CFG_KILLBADPKT))return FOP_SKIP;
@@ -263,36 +267,55 @@ int rxopen(char *name, time_t rtime, off_t rsize, FILE **f)
 	return FOP_OK;
 }
 
+/*
+ * Accepted receives and sends. Kept outside pfile_t: nf is the
+ * qcc index, and an ND unpark restores only the held file.
+ * A skip, a partial and an unpublished hold are not included.
+ */
+static int	accepted_rcvd;
+static int	accepted_sent;
+
+void prot_files_reset(void)
+{
+	accepted_rcvd = 0;
+	accepted_sent = 0;
+}
+
+int prot_files_rcvd(void)
+{
+	return accepted_rcvd;
+}
+
+int prot_files_sent(void)
+{
+	return accepted_sent;
+}
+
 int rxclose(FILE **f, int what)
 {
 	long cps=time(NULL)-recvf.start;
-	int rc,overwrite;
+	int rc, overwrite, published = 0, kept_ok = 0;
 	char *ss, p[MAX_PATH+5], p2[MAX_PATH+5];
 	struct utimbuf ut;struct stat sb;
 	slist_t *i;
+	off_t got, from;
 
 	if(!f || !*f) return FOP_ERROR;
+	/*
+	 * toff sums absolute positions, stot sums resume prefixes.
+	 * toff - stot is the bytes new to this session. Every close
+	 * contributes, including skip and error.
+	 */
+	got = recvf.foff;
+	from = recvf.soff;
 	recvf.toff+=recvf.foff;recvf.stot+=recvf.soff;
 	*p2=0;
 	if(!cps)
 		cps=1;
-	cps=(recvf.foff-recvf.soff)/cps;
+	cps=(got-from)/cps;
 	IFPerl(if((ss=perl_end_recv(what))) {
 		if(!*ss)what=FOP_SKIP;
 		else xstrcpy(p2,ss,MAX_PATH);});
-	switch(what) {
-		case FOP_SUSPEND: ss="suspended";break;
-		case FOP_SKIP: ss="skipped";break;
-		case FOP_ERROR: ss="error";break;
-		case FOP_OK: ss="ok";break;
-		default: ss="";
-	}
-	if(recvf.soff)
-		write_log("rcvd: %s, %lu bytes (from %lu), %ld cps [%s]",
-			recvf.fname, (long) recvf.foff, (long) recvf.soff, cps, ss);
-	else
-		write_log("rcvd: %s, %lu bytes, %ld cps [%s]",
-			recvf.fname, (long) recvf.foff, cps, ss);
 	fclose(*f);*f=NULL;
 	snprintf(p, MAX_PATH, "%s/tmp/%s", cfgs(CFG_INBOUND), recvf.fname);
 	if(*p2) {
@@ -315,8 +338,16 @@ int rxclose(FILE **f, int what)
 		break;
 	case FOP_OK:
 		rc=receive_callback?receive_callback(p):0;
-		if(rc) lunlink(p);
-		else {
+		if(rc) {
+			/*
+			 * Refused freq (and any other callback that eats
+			 * the temp). The offer is still acked, so the
+			 * return stays FOP_OK. The file did not land in
+			 * inbound and is not an accepted receive.
+			 */
+			lunlink(p);
+			kept_ok = 1;
+		} else {
 			ss=p2+strlen(p2)-1;overwrite=0;
 			for(i=cfgsl(CFG_ALWAYSOVERWRITE);i;i=i->next)
 			    if(!xfnmatch(i->str,recvf.fname,FNM_PATHNAME))
@@ -337,11 +368,37 @@ int rxclose(FILE **f, int what)
 					write_log("can't rename %s to %s: %s",p,p2,strerror(errno));
 				} else {
 					utime(p2,&ut);chmod(p2,cfgi(CFG_DEFPERM));
+					published = 1;
 				}
 			}
 		}
 		break;
 	}
+	/*
+	 * Accepted means the rename into inbound succeeded. A failed
+	 * rename leaves the temp, stamps it with the protocol time
+	 * so a later session can resume it, and is reported as an
+	 * error, so the caller does not treat it as accepted.
+	 */
+	if (what == FOP_OK && published)
+		accepted_rcvd++;
+	else if (what == FOP_OK && !kept_ok) {
+		utime(p, &ut);
+		what = FOP_ERROR;
+	}
+	switch(what) {
+		case FOP_SUSPEND: ss="suspended";break;
+		case FOP_SKIP: ss="skipped";break;
+		case FOP_ERROR: ss="error";break;
+		case FOP_OK: ss="ok";break;
+		default: ss="";
+	}
+	if(from)
+		write_log("rcvd: %s, %lu bytes (from %lu), %ld cps [%s]",
+			recvf.fname, (long) got, (long) from, cps, ss);
+	else
+		write_log("rcvd: %s, %lu bytes, %ld cps [%s]",
+			recvf.fname, (long) got, cps, ss);
 	if(what==FOP_SKIP||what==FOP_SUSPEND)skipiftic=what;
 	recvf.start=0;recvf.ftot=0;
 	rxstatus=0;
@@ -355,9 +412,9 @@ int rxclose(FILE **f, int what)
  * has the source, so the batch can be repeated without a hole and
  * without a second copy in inbound.
  *
- * One file is held. The numbers are the ones rxclose() would have
- * used; the name is our own copy because the live recvf is reused
- * for the next offer.
+ * One file is held, and only the fields rxclose() needs. nf, the
+ * byte totals and the accepted count stay on the session. The
+ * name is a copy: the live recvf is reused for the next offer.
  */
 static pfile_t	parked;
 static int	have_park;
@@ -381,6 +438,10 @@ int rx_tmp_done(const char *bn, off_t size, time_t mtime)
 	return sb.st_size == size && sb.st_mtime == mtime;
 }
 
+/*
+ * Copy one finished receive into the hold. Session totals stay
+ * on the live session.
+ */
 static void park_copy(const char *bn, time_t mtime, off_t size, off_t got, off_t from, time_t started)
 {
 	memset( &parked, 0, sizeof( parked ));
@@ -412,15 +473,37 @@ int rxpark(FILE **f)
 	ut.actime = ut.modtime = recvf.mtime;
 	utime( p, &ut );
 	park_copy( recvf.fname, recvf.mtime, recvf.ftot, recvf.foff, recvf.soff, recvf.start );
+	/*
+	 * The hold owns this receive. Clear the per-file fields.
+	 * nf and the byte totals stay with the session.
+	 */
+	xfree( recvf.fname );
+	recvf.fname = NULL;
+	recvf.foff = 0;
+	recvf.ftot = 0;
+	recvf.soff = 0;
 	recvf.start = 0;
 	return FOP_OK;
 }
 
+/*
+ * Hold a complete temp without opening it. Counted when
+ * rxunpark() closes it. ttot grows as in rxopen().
+ */
 int rxhold_name(const char *bn, time_t mtime, off_t size)
 {
 	if ( have_park || !bn || !*bn )
 		return FOP_ERROR;
+	if ( recvf.toff + (int) size > recvf.ttot )
+		recvf.ttot += (int) size;
 	park_copy( bn, mtime, size, size, 0, 0 );
+	/* Per-file fields now live only in the hold. */
+	xfree( recvf.fname );
+	recvf.fname = NULL;
+	recvf.foff = 0;
+	recvf.ftot = 0;
+	recvf.soff = 0;
+	recvf.start = 0;
 	return FOP_OK;
 }
 
@@ -435,25 +518,33 @@ int rxunpark(void)
 	have_park = 0;
 	saved = parked;
 	parked.fname = NULL;
-	xfree( recvf.fname );
-	recvf = saved;
-	if ( !recvf.fname || !tmp_path( p, sizeof( p ), recvf.fname )) {
-		xfree( recvf.fname );
-		recvf.fname = NULL;
+	/*
+	 * Install this file's fields only. rxclose() adds its bytes
+	 * and counts it when the rename into inbound succeeds.
+	 */
+	if ( !saved.fname || !tmp_path( p, sizeof( p ), saved.fname )) {
+		xfree( saved.fname );
 		return FOP_ERROR;
 	}
 	f = fopen( p, "rb" );
 	if ( !f ) {
 		write_log( "can't reopen %s: %s", p, strerror( errno ));
-		xfree( recvf.fname );
-		recvf.fname = NULL;
+		xfree( saved.fname );
 		return FOP_ERROR;
 	}
+	xfree( recvf.fname );
+	recvf.fname = saved.fname;
+	recvf.mtime = saved.mtime;
+	recvf.ftot = saved.ftot;
+	recvf.foff = saved.foff;
+	recvf.soff = saved.soff;
+	recvf.start = saved.start;
 	return rxclose( &f, FOP_OK );
 }
 
 void rxpark_drop(void)
 {
+	/* Not published. The temp stays for a later session. */
 	if ( have_park )
 		xfree( parked.fname );
 	memset( &parked, 0, sizeof( parked ));
@@ -486,6 +577,10 @@ FILE *txopen(char *tosend, char *sendas)
 	sendf.start=time(NULL);
 	sendf.mtime = ftime_is_utc ? sb.st_mtime : sb.st_mtime + gmtoff( sendf.start );
 	if(sendf.toff+sb.st_size > sendf.ttot) sendf.ttot+=sb.st_size;
+	/*
+	 * qcc "file N of M". Counted in txclose() when the peer
+	 * acks a finished send.
+	 */
 	sendf.nf++;if(sendf.nf>sendf.allf) sendf.allf++;
 	IFPerl({char *p=perl_on_send(tosend);if(p&&!*p)return NULL;
 		if(p){xfree(sendf.fname);sendf.fname=xstrdup(p);}});
@@ -560,6 +655,9 @@ int txclose(FILE **f, int what)
 		lunlink( share_tx_tmp );
 		xfree( share_tx_tmp );
 	}
+	/* FOP_OK is an acknowledged finished send. FOP_SKIP is not counted. */
+	if ( what == FOP_OK )
+		accepted_sent++;
 	return what;
 }
 
