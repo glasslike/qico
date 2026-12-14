@@ -225,7 +225,29 @@ int janus(void)
 						qpfrecv();
 
 						if (rxpos >= recvf.ftot) {
-							rxclose(&rxfd, FOP_OK);
+							/*
+							 * EOFACK tells the sender the
+							 * file landed. A failed rename
+							 * must not send it.
+							 */
+							{
+								int closed = rxclose(&rxfd, FOP_OK);
+
+								if (closed != FOP_OK) {
+									/*
+									 * EOFACK is not sent. giveup
+									 * ends the batch, so the
+									 * session is not successful.
+									 * A real save error is logged
+									 * here; rxclose() already
+									 * logged the rename itself.
+									 */
+									if (closed == FOP_ERROR)
+										write_log("janus: can't save %s, session aborted",
+											recvf.fname ? recvf.fname : "file");
+									goto giveup;
+								}
+							}
 							rxstate = RRCVFNAME;
 						}
 					}

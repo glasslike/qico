@@ -2,6 +2,12 @@ Version 0.60.5-dev
 ~~~~~~~~~~~~~~~~~~
 - binkp: ND and NDA, as specified in FSP-1027 Draft-1.
 - session file counts: received when renamed into inbound, sent when the peer acks a finished transfer.
+- binkp: a received file that cannot be written, synced or
+  renamed into inbound is M_ERR "Local error saving file" and
+  the session stops (FTS-1026 write failure). The temp stays.
+  M_SKIP remains for a file that could not be created and for
+  an intentional skip. Zmodem and Hydra abort the batch on the
+  same save failure; Janus already ended the batch without EOFACK.
 - qcc session log: the Info column lists system, location, and
   sysop before the peer address. A failure phrase still comes first.
 - fix resolvehostname: reverse DNS for an IPv4-mapped peer

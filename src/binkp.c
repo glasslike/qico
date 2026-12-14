@@ -1446,6 +1446,39 @@ static int binkp_repeat_limit(BPS *bp, const char *fname, long fsize)
 
 
 /*
+ * Bytes reached this side but did not land in inbound. FTS-1026
+ * treats a failed write as session failure, and a session may be
+ * aborted only with M_ERR or M_BSY. M_GOT would let the sender
+ * delete its copy. M_SKIP is the "could not create the file" row
+ * and keeps the batch going; that path stays in M_file().
+ * binkd sends this same text from inb_done() and drops.
+ *
+ * The caller closes the temp first. Closing it here would be
+ * wrong after rxunpark(): that call installs the held file's
+ * name into recvf, so a second close could stamp a different
+ * open file with the held name. An in-progress send is closed
+ * as an error so its descriptor does not leak. flexecute runs
+ * only on M_GOT and M_SKIP, so the outbound file stays queued.
+ * Returns 0 so the protocol loop stops. bps->error stays clear,
+ * and the M_ERR queued here is flushed before the socket closes.
+ */
+static int binkp_save_error(BPS *bp)
+{
+	write_log( "Binkp: can't save received file, session aborted" );
+	binlog_set_result( "save error" );
+	msgs( BPM_ERR, "Local error saving file" );
+	bp->rc = bp->to ? ( S_REDIAL | S_ADDTRY ) : S_BUSY;
+	if ( txfd )
+		txclose( &txfd, FOP_ERROR );
+	bp->send_file = 0;
+	bp->recv_file = 0;
+	bp->wait_got = 0;
+	bp->wait_for_get = 0;
+	return 0;
+}
+
+
+/*
  * The peer moved on while a file was still open: the next M_FILE, or
  * M_EOB. A count that already matches the offer is a finished file
  * (including an empty one, which never produces a data frame) and is
@@ -1469,10 +1502,7 @@ static int binkp_recv_abandon(BPS *bp, int eob)
 
 	if ( rxunpark() != FOP_OK ) {
 		write_log( "Binkp: can't publish held file" );
-		binlog_set_result( "save error" );
-		msgs( BPM_ERR, "Local error saving file" );
-		bp->rc = bp->to ? ( S_REDIAL | S_ADDTRY ) : S_BUSY;
-		return 0;
+		return binkp_save_error( bp );
 	}
 
 	if ( !bp->recv_file )
@@ -1496,13 +1526,25 @@ static int binkp_recv_abandon(BPS *bp, int eob)
 		 * path parked the file in store_data(); rxunpark()
 		 * above is what publishes that one.
 		 */
-		if ( rxclose( &rxfd, FOP_OK ) != FOP_OK ) {
-			msgs( BPM_SKIP, "%s", tmp );
-			sline( "Binkp: file close error" );
-			write_log( "can't close %s, suspended",
-				recvf.fname ? recvf.fname : "file" );
-		} else
-			msgs( BPM_GOT, "%s", tmp );
+		{
+			int	closed = rxclose( &rxfd, FOP_OK );
+
+			if ( closed == FOP_ERROR ) {
+				/*
+				 * Rename into inbound failed. The temp is
+				 * already closed and stamped. M_ERR, not
+				 * M_SKIP: the batch stops, the same way
+				 * binkd leaves inb_done().
+				 */
+				sline( "Binkp: file close error" );
+				bp->recv_file = 0;
+				return binkp_save_error( bp );
+			}
+			if ( closed != FOP_OK )
+				msgs( BPM_SKIP, "%s", tmp );
+			else
+				msgs( BPM_GOT, "%s", tmp );
+		}
 	} else {
 		write_log( "Binkp: \"%s\" closed unfinished (%lu of %lu)",
 			recvf.fname ? recvf.fname : "file",
@@ -1627,10 +1669,7 @@ static int M_file(BPS *bp, byte *arg)
 		if ( rxhold_name( disk, local, (off_t) fsize ) != FOP_OK
 			|| ( ( confirm || !( bp->opt_nd & O_THEY )) && rxunpark() != FOP_OK )) {
 			write_log( "Binkp: can't publish \"%s\"", disk );
-			binlog_set_result( "save error" );
-			msgs( BPM_ERR, "Local error saving file" );
-			bp->rc = bp->to ? ( S_REDIAL | S_ADDTRY ) : S_BUSY;
-			return 0;
+			return binkp_save_error( bp );
 		}
 		msgs( BPM_GOT, "%s %lu %s", bp->rfname, (long) fsize,
 			bp->rftime ? bp->rftime : "0" );
@@ -1661,6 +1700,11 @@ static int M_file(BPS *bp, byte *arg)
 	 */
 	switch( rxopen( disk, local, fsize, &rxfd )) {
 	case FOP_ERROR:
+		/*
+		 * Could not create the temp. FTS-1026 answers that with
+		 * M_SKIP and keeps the session: the file is postponed,
+		 * not a write that failed after the bytes arrived.
+		 */
 		write_log( "Binkp: error open file for write \"%s\"", recvf.fname );
 
 	case FOP_SUSPEND:
@@ -2300,17 +2344,23 @@ static int store_data(BPS *bp)
 	 * A short write or a failed flush used to look like success
 	 * and could still produce M_GOT. The completing block is also
 	 * fsync'd before M_GOT, so a crash after the acknowledgement
-	 * does not lose the file. A failed sync skips the file instead
-	 * of acknowledging it. Intermediate blocks are flushed only.
+	 * does not lose the file. A failed write, sync or rename is
+	 * M_ERR and the session stops. Intermediate blocks are
+	 * flushed only. More data than the offer is not a disk error:
+	 * that file is skipped and the session continues.
 	 */
 	n = (int) fwrite( bp->rx_buf, 1, (size_t) bp->rx_size, rxfd );
 	if ( n != bp->rx_size || fflush( rxfd ) != 0 ) {
+		int	e = errno;
+
 		bp->recv_file = 0;
 		sline( "Binkp: file write error" );
-		write_log( "can't write to %s, suspended", recvf.fname );
+		write_log( "can't write to %s: %s", recvf.fname, strerror( e ));
 		rxclose( &rxfd, FOP_ERROR );
-		msgs( BPM_SKIP, tmp );
+		return binkp_save_error( bp );
 	} else {
+		int	closed;
+
 		bp->rxpos += n;
 		recvf.foff += n;
 		DEBUG(('B',5,"data -> rxpos: %lu, recvf.foff: %lu", (long) bp->rxpos, (long) recvf.foff ));
@@ -2325,26 +2375,38 @@ static int store_data(BPS *bp)
 			msgs( BPM_SKIP, tmp );
 		} else if ( bp->rxpos == (int) recvf.ftot) {
 			if ( fsync( fileno( rxfd )) != 0 ) {
+				int	e = errno;
+
 				bp->recv_file = 0;
 				sline( "Binkp: file sync error" );
-				write_log( "can't sync %s, suspended", recvf.fname );
+				write_log( "can't sync %s: %s", recvf.fname, strerror( e ));
 				rxclose( &rxfd, FOP_ERROR );
-				msgs( BPM_SKIP, tmp );
-				return 1;
+				return binkp_save_error( bp );
 			}
 			bp->recv_file = 0;
 			if ( bp->opt_nd & O_THEY ) {
 				if ( rxpark( &rxfd ) != FOP_OK ) {
 					write_log( "can't hold %s", recvf.fname );
-					msgs( BPM_SKIP, tmp );
-				} else
-					msgs( BPM_GOT, tmp );
-			} else if ( rxclose( &rxfd, FOP_OK ) != FOP_OK ) {
-				msgs( BPM_SKIP, tmp );
-				sline( "Binkp: file close error" );
-				write_log( "can't close %s, suspended", recvf.fname );
-			} else {
+					/*
+					 * rxpark() closes the temp when the
+					 * sync fails. An earlier refusal
+					 * leaves it open.
+					 */
+					if ( rxfd )
+						rxclose( &rxfd, FOP_ERROR );
+					return binkp_save_error( bp );
+				}
 				msgs( BPM_GOT, tmp );
+			} else {
+				closed = rxclose( &rxfd, FOP_OK );
+				if ( closed == FOP_ERROR ) {
+					sline( "Binkp: file close error" );
+					return binkp_save_error( bp );
+				}
+				if ( closed != FOP_OK )
+					msgs( BPM_SKIP, tmp );
+				else
+					msgs( BPM_GOT, tmp );
 			}
 			qpfrecv();
 		}

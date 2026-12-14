@@ -378,7 +378,8 @@ int rxclose(FILE **f, int what)
 	 * Accepted means the rename into inbound succeeded. A failed
 	 * rename leaves the temp, stamps it with the protocol time
 	 * so a later session can resume it, and is reported as an
-	 * error, so the caller does not treat it as accepted.
+	 * error. BinkP then sends M_ERR and drops the session.
+	 * M_GOT would tell the sender the file landed.
 	 */
 	if (what == FOP_OK && published)
 		accepted_rcvd++;

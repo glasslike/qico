@@ -2164,7 +2164,16 @@ int hydra_send(char *txpathname, char *txalias)
                          if ( fwrite( rxBuf + ((int) (LONGx1)), rxpktlen, 1, rxfd ) != 1) {
                              DEBUG(('H',4,"HRecv: File write error"));
                              sline("HRecv: File write error");
+                             write_log( "Hydra: can't save %s, session aborted",
+                                 recvf.fname ? recvf.fname : "file" );
 
+                             /*
+                              * RPOS H_SUSPEND tells the sender to
+                              * keep this file. The batch then stops,
+                              * same as BinkP M_ERR on a failed write.
+                              * A disk that rejected one file will
+                              * reject the rest.
+                              */
                              rxclose( &rxfd, FOP_ERROR );
                              rxPos = H_SUSPEND;
                              rxretries = 1;
@@ -2173,7 +2182,8 @@ int hydra_send(char *txpathname, char *txalias)
                              hydra_putlong( txbufin + (LONGx1), (dword) 0L );
                              hydra_putlong( txbufin + (LONGx2), (dword) rxsyncid );
                              txpkt((word) LONGx3, HPKT_RPOS);
-                             rxtimer = h_timer_set(timeOut);
+                             txState = HTX_DONE;
+                             res = XFER_ABORT;
                              break;
                          }
                          rxretries = 0;
@@ -2338,7 +2348,36 @@ int hydra_send(char *txpathname, char *txalias)
                          }
                      } else {
                          rxfsize = rxPos;
-                         rxclose( &rxfd, FOP_OK );
+                         /*
+                          * EOFACK means the file landed. A failed
+                          * rename does not send it. FOP_ERROR (the
+                          * temp could not be published) aborts the
+                          * batch. Any other non-OK close, such as a
+                          * script skipping the file, only suspends
+                          * this file and the batch continues.
+                          */
+                         {
+                             int closed = rxclose( &rxfd, FOP_OK );
+
+                             if ( closed != FOP_OK ) {
+                                 rxfd = NULL;
+                                 rxPos = H_SUSPEND;
+                                 rxretries = 1;
+                                 rxsyncid++;
+                                 hydra_putlong( txbufin, (dword) rxPos );
+                                 hydra_putlong( txbufin + (LONGx1), (dword) 0L );
+                                 hydra_putlong( txbufin + (LONGx2), (dword) rxsyncid );
+                                 txpkt((word) LONGx3, HPKT_RPOS);
+                                 if ( closed == FOP_ERROR ) {
+                                     write_log( "Hydra: can't save %s, session aborted",
+                                         recvf.fname ? recvf.fname : "file" );
+                                     txState = HTX_DONE;
+                                     res = XFER_ABORT;
+                                 } else
+                                     rxtimer = h_timer_set(timeOut);
+                                 break;
+                             }
+                         }
                          rxfd = NULL;
                          hydra_status(false);
                          rxState = HRX_FINFO;
