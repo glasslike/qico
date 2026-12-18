@@ -887,7 +887,10 @@ nlkil:				is_ip=0;bink=0;
 							lins->emsi=NULL;
 							lins->emsilen=0;
 							lins->next=NULL;
-							if(ln)lnt->next=lins;
+							/* Append after lt, the last line that survived
+							 * the cleanup above: lnt, the tail found before
+							 * it, may have been freed there. */
+							if(ln)lt->next=lins;
 							    else ln=lins;
 						}
 						DEBUG(('I',9,"lines_cl: recv %d bytes from %d",rc,lins->id));
