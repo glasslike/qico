@@ -557,6 +557,10 @@ flags		qico team
 # can be use number or service from /etc/services. (nonif)
 ;server		qicoui
 
+# address the client/server port listens on (qcc, qctl). default: all
+# addresses. 127.0.0.1 keeps it local; then serverpwd can be left out.
+;serveraddr	127.0.0.1
+
 # password for clients auth.
 ;serverpwd	coolpwd
 

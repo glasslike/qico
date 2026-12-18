@@ -124,30 +124,30 @@
 #define CFG_RUNONEMSI		119
 #define CFG_SENDONLY		120
 #define CFG_SERVER		121
-#define CFG_SERVERPWD		122
-#define CFG_SHARE		123
-#define CFG_SHOWINTRO		124
-#define CFG_SHOWPKT		125
-#define CFG_SOCKS		126
-#define CFG_SPEED		127
-#define CFG_SRIFRP		128
-#define CFG_STANDARDEMSI		129
-#define CFG_STATION		130
-#define CFG_SUBST		131
-#define CFG_SYSOP		132
-#define CFG_TRANSLATESUBST		133
-#define CFG_USEPROCTITLE		134
-#define CFG_VERSION		135
-#define CFG_WAITCARRIER		136
-#define CFG_WAITHRQ		137
-#define CFG_WAITRESET		138
-#define CFG_WORKTIME		139
-#define CFG_ZMH		140
-#define CFG_ZRXWIN		141
-#define CFG_ZTXWIN		142
+#define CFG_SERVERADDR		122
+#define CFG_SERVERPWD		123
+#define CFG_SHARE		124
+#define CFG_SHOWINTRO		125
+#define CFG_SHOWPKT		126
+#define CFG_SOCKS		127
+#define CFG_SPEED		128
+#define CFG_SRIFRP		129
+#define CFG_STANDARDEMSI		130
+#define CFG_STATION		131
+#define CFG_SUBST		132
+#define CFG_SYSOP		133
+#define CFG_TRANSLATESUBST		134
+#define CFG_USEPROCTITLE		135
+#define CFG_VERSION		136
+#define CFG_WAITCARRIER		137
+#define CFG_WAITHRQ		138
+#define CFG_WAITRESET		139
+#define CFG_WORKTIME		140
+#define CFG_ZMH		141
+#define CFG_ZRXWIN		142
+#define CFG_ZTXWIN		143
 
-#define CFG_NNN		143
+#define CFG_NNN		144
 extern cfgstr_t configtab[CFG_NNN+1];
 
 #endif
-

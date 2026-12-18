@@ -511,7 +511,7 @@ void daemon_mode()
 	struct timeval tv;
 	struct sockaddr sa;
 
-	ssock = cls_conn( CLS_SERVER, cfgs( CFG_SERVER ), NULL );
+	ssock = cls_conn( CLS_SERVER, cfgs( CFG_SERVER ), cfgs( CFG_SERVERADDR ));
 	if ( ssock < 0 ) {
 		write_log("another daemon exists");
 		exit(S_FAILURE);
@@ -557,7 +557,7 @@ void daemon_mode()
 		write_log("can't create server_udp: %s",strerror(errno));
 		exit(S_FAILURE);
 	}
-	uis_sock=cls_conn(CLS_SERV_U,cfgs(CFG_SERVER),NULL);
+	uis_sock=cls_conn(CLS_SERV_U,cfgs(CFG_SERVER),cfgs(CFG_SERVERADDR));
 	if(uis_sock<0) {
 		write_log("can't create server_tcp: %s",strerror(errno));
 		cls_shutd(lins_sock);
