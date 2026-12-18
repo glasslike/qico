@@ -975,6 +975,12 @@ static RETSIGTYPE sigwinch(int sig)
 #endif
 }
 
+static void restore_charset(void)
+{
+	printf("\033(B");
+	fflush(stdout);
+}
+
 static RETSIGTYPE sighup(int sig)
 {
 	quitflag=1;
@@ -1626,6 +1632,7 @@ int main(int argc, char **argv, char **envp)
 	int len, ch, rc, c;
 	struct tm *tt;
 	char buf[4096], *bf, *port = NULL, *addr = NULL, *pwd = NULL;
+	const char *term;
 	unsigned char digest[16]={0};
 	fd_set rfds;
 	time_t tim;
@@ -1680,7 +1687,16 @@ int main(int argc, char **argv, char **envp)
 #ifdef HAVE_SETLOCALE
 	setlocale(LC_ALL, "C");
 #endif
-/*cyr*/	printf("\033(K");fflush(stdout);
+	/* Linux console: ESC ( K maps G0 to the user font map (cyrillic).
+	 * Other terminals take it as the German NRC set (@ is shown as a
+	 * section sign, ~ as sharp s), so send it only to the console and
+	 * select ASCII again on exit. */
+	term = getenv("TERM");
+	if (term && !strncmp(term, "linux", 5)) {
+		printf("\033(K");
+		fflush(stdout);
+		atexit(restore_charset);
+	}
 
 	signal(SIGALRM, sighup);
 	alarm(6);
