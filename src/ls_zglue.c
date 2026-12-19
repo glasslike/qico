@@ -87,6 +87,14 @@ int zmodem_receive(char *c, int canzap) {
 	ZFILEINFO f;
 	int rc;
 	int frame = ZRINIT;
+	/*
+	 * Set when a file's bytes could not be stored. ZFERR is still
+	 * sent for that file so the sender keeps it, then the receive
+	 * returns an error and the session is not successful. An
+	 * intentional suspend (rxopen FOP_SUSPEND) also uses ZFERR but
+	 * does not set this: the rest of the batch continues.
+	 */
+	int save_abort = 0;
 	int opts = LSZ_OPTCRC32|LSZ_OPTSKIPGUARD;
 
 	DEBUG(('Z',1,"zmodem_receive"));
@@ -150,12 +158,22 @@ int zmodem_receive(char *c, int canzap) {
 				case FOP_CONT:
 				case FOP_OK:
 					DEBUG(('Z',2,"zmodem_receive: OK %s from %d",f.name,recvf.soff));
+					/* Bytes follow ZRINIT. rxopen() only opened the file. */
+					rx_log_start();
 					frame = ZRINIT;
 					switch((rc=ls_zrecvfile(recvf.soff))) {
 					case ZFERR:
 						DEBUG(('Z',2,"zmodem_receive: ZFERR"));
+						/*
+						 * A short write returns ZFERR with rxstatus
+						 * still clear. A requested suspend also
+						 * returns ZFERR, but rxstatus is set, and
+						 * that file alone is postponed.
+						 */
 						rxclose(&rxfd,FOP_SUSPEND);
 						frame = ZFERR;
+						if ( !rxstatus )
+							save_abort = 1;
 						break;
 					case ZSKIP:
 						DEBUG(('Z',2,"zmodem_receive: ZSKIP"));
@@ -164,7 +182,17 @@ int zmodem_receive(char *c, int canzap) {
 						break;
 					case LSZ_OK:
 						DEBUG(('Z',2,"zmodem_receive: OK"));
-						rxclose(&rxfd,FOP_OK);
+						/*
+						 * ZRINIT means this file is done.
+						 * A failed rename is not done: ZFERR
+						 * keeps the sender's copy, and a real
+						 * save error ends the batch.
+						 */
+						rc = rxclose(&rxfd,FOP_OK);
+						if ( rc != FOP_OK )
+							frame = ZFERR;
+						if ( rc == FOP_ERROR )
+							save_abort = 1;
 						break;
 					default:
 						DEBUG(('Z',1,"zmodem_receive: OTHER %d",rc));
@@ -190,6 +218,12 @@ int zmodem_receive(char *c, int canzap) {
 			return LSZ_ERROR;
 		}
 		rc=ls_zrecvfinfo(&f,frame,1);
+		if ( save_abort ) {
+			write_log("zmodem: can't save received file, session aborted");
+			ls_zabort();
+			ls_zdonereceiver();
+			return LSZ_ERROR;
+		}
 	}
 	return LSZ_OK;
 }

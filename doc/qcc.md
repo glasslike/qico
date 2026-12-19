@@ -155,6 +155,29 @@ Taken from the nodelist only, without substs. The log receives the address, stat
 
 Nothing is read until you first open the screen with `l`/`L`. The list is the local calendar day, from local midnight through now, oldest first, and at most **4096** sessions. A short tail (a binlog record still being written) is left until the next check.
 
+```
+┌─[0/1] Session log                                                          16:21:56 ─┐
+│ In   : 15:43:29                                                          [pwd] [lst] │
+│ Addr : 2:203/0                                                              00:00:00 │
+│ NC203, b@felten.se, Säve, Sweden                                 Sysop: Björn Felten │
+│──────────────────────────────────────────────────────────────────────────────────────│
+│ Peer: 172.16.137.211                                                                 │
+│ Received                                                                        Sent │
+│ 0 files                                                                      0 files │
+│ 19k                                                                          0 bytes │
+├──────────────────────────────────────────────────────────────────────────────────────┤
+│Start Time   DPLA  Address       Rcv  Snt  Info                                       │
+│22/11 15:03  OPL   2:203/0         0 2.0k  NC203, b@felten.se; Säve, Sweden; Björn Fe.│
+│22/11 15:07  IPL   2:240/1120   9.7k    0  AMBROSIA (line 24); Heringen (Werra), Germ.│
+│22/11 15:10  IPL   2:5020/715   1.4k    0  New World; Moscow,USSR; Alex Barinov; 95.1.│
+│22/11 15:12  IPL   2:203/0       38k    0  NC203, b@felten.se; Säve, Sweden; Björn Fe.│
+│22/11 15:43  IPL   2:203/0       19k    0  NC203, b@felten.se; Säve, Sweden; Björn Fe.│
+│22/11 16:11  IPL   2:203/910.1     0  12k  FidoMailMobile; Skellefteå, Sweden; Alexey.│
+│22/11 16:12  IPL   2:203/910.3     0  76k  Rabarber-3; Somewhere; Alex M; 192.168.100.│
+└[Total: In/Out 309/15, Failed 4, Traffic 1.4M, Rcv/Snt 843k/554k                     ]┘
+ F1, Leave, All/Zeroes/Failed only, Up/Dn, PgUp/PgDn, Quit               qcc-0.60.5-dev
+```
+
 While the view is open and the current window is master, the same once-a-second tick that redraws the clock checks the file size. An unchanged size does not reread the records. Growth appends only the new tail. A shorter or empty file, from rotation or from the daemon repairing the tail, reloads the day. Moving to a line window hides the list and stops the check; the rows already loaded stay. Coming back to master checks the size and reads what was appended in the meantime. Closing with `l`/`L` stops the check as well. Opening it again reads only that new tail, unless the file shrank. If the cursor was on the last row, it follows sessions that were just appended.
 
 ### List
@@ -180,7 +203,7 @@ The address is cyan. The cursor row keeps the highlight bar, so that row is not 
 
 Sizes are shown as b/k/G/M so they stay easy to read.
 
-Info joins the non-empty fields with `"; "`. A failed session puts the result first, then peer, system, location, and sysop. A successful session skips the result.
+Info joins the non-empty fields with `"; "`. A failed session puts the result first, then system, location, sysop, and peer. A successful session skips the result, so the system name comes first.
 
 ### Card
 

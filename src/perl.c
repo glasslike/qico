@@ -512,10 +512,10 @@ void perl_end_session(long sest, int result)
 		SV *sv;
 		dSP;
 		DEBUG(('P',4,"perl_end_session(%ld, %d)",sest,result));
-		pladd_int(sv,"r_bytes",recvf.toff-recvf.soff);
-		pladd_int(sv,"r_files",recvf.nf);
-		pladd_int(sv,"s_bytes",sendf.toff-sendf.soff);
-		pladd_int(sv,"s_files",sendf.nf);
+		pladd_int(sv,"r_bytes",recvf.toff-recvf.stot);
+		pladd_int(sv,"r_files",prot_files_rcvd());
+		pladd_int(sv,"s_bytes",sendf.toff-sendf.stot);
+		pladd_int(sv,"s_files",prot_files_sent());
 		pladd_int(sv,"sesstime",sest);
 		pladd_int(sv,"result",result);
 		ENTER;

@@ -128,6 +128,7 @@ void addflist(flist_t **fl, char *loc, char *rem, char kill, off_t off, FILE *lo
 	q->tosend = loc;
 	q->type = type;
 	q->suspend = 0;
+	q->held = 0;
 }
 
 static int boxflist(flist_t **fl, char *path)
@@ -1119,7 +1120,7 @@ static void binlog_flush(int rc, ftnaddr_t *calladdr)
     binlog_write( ccs, ba, started, duration,
         (long) ( sendf.toff - sendf.stot ),
         (long) ( recvf.toff - recvf.stot ),
-        sendf.nf, recvf.nf,
+        prot_files_sent(), prot_files_rcvd(),
         ( rnode->options & O_INB ) ? 1 : 0,
         successful,
         ( rnode->options & O_PWD ) ? 1 : 0,
@@ -1158,6 +1159,7 @@ int session(int originator, int type, ftnaddr_t *calladdr, int speed)
 
     memset( &sendf, 0, sizeof( sendf ));
     memset( &recvf, 0, sizeof( recvf ));
+    prot_files_reset();
 
     if ( cfgi( CFG_MINSPEED ) && speed < cci ) {
         write_log( "connection speed is too slow (min %d required)", cci );
@@ -1225,10 +1227,14 @@ int session(int originator, int type, ftnaddr_t *calladdr, int speed)
 
     IFPerl(perl_end_session( sest, rc ));
 
+    /*
+     * toff - stot is the bytes new to this session. stot is the
+     * sum of resume prefixes; soff is only the last file's.
+     */
     write_log( "total: %d:%02d:%02d online, %lu%c sent, %lu%c received",
         sest/3600, sest % 3600 / 60, sest % 60,
-        (long) SIZES((long) ( sendf.toff - sendf.soff )), SIZEC( sendf.toff - sendf.soff ),
-        (long) SIZES((long) ( recvf.toff - recvf.soff )), SIZEC( recvf.toff - recvf.soff ));
+        (long) SIZES((long) ( sendf.toff - sendf.stot )), SIZEC( sendf.toff - sendf.stot ),
+        (long) SIZES((long) ( recvf.toff - recvf.stot )), SIZEC( recvf.toff - recvf.stot ));
 
     {
         const ftnaddr_t *id = session_id_addr( calladdr );
@@ -1283,7 +1289,7 @@ int session(int originator, int type, ftnaddr_t *calladdr, int speed)
         execnowait(ccs, remote_id, in_out_s, ok_fail ? "1" : "0" );
     }
 
-    if ( cfgs( CFG_AFTERMAIL ) && ( recvf.toff - recvf.soff != 0 || runtoss )) {
+    if ( cfgs( CFG_AFTERMAIL ) && ( recvf.toff - recvf.stot != 0 || runtoss )) {
         write_log("starting %s %s %c %d", ccs,
             remote_id, in_out, ok_fail );
         execnowait( ccs, remote_id, in_out_s, ok_fail ? "1" : "0" );

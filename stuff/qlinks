@@ -1,6 +1,6 @@
 #!/bin/awk -f
-#qico.stat - генератор статистики для мэйлера qico
-#Использовать:  qlinks < /fido/log/history
+#qico.stat - session statistics generator for the qico mailer
+#Usage: qlinks < /fido/log/history
 BEGIN {
 sumF = 0;sumC = 0;trafS=0;trafR=0;FS = ",";dat=strftime("%d/%m/%y", systime())}
  {
@@ -17,8 +17,8 @@ sumF = 0;sumC = 0;trafS=0;trafR=0;FS = ",";dat=strftime("%d/%m/%y", systime())}
    }
  }
 END {
-     print ( "\n_Cтатистика по линкам_ " strftime("%A %d %B %Y") " (" dat ")")
-     #Двухмерный массив => в два одномерных, чтобы индексировать по i,j
+     print ( "Link statistics " strftime("%A %d %B %Y") " (" dat ")")
+     #Two-dimensional array flattened into two one-dimensional arrays so it can be indexed by i, j
      for (k in total_link) 
      {
      split(k, si, SUBSEP)
@@ -28,20 +28,20 @@ END {
      
      for (i in line) 
      {
-     printf("\n                            Линия: %5s\n", i)
+     printf("\n                             Line: %5s\n", i)
      print(".--------------------------------------------------------------------------.")
-     print("|     Адрес      |    Длит.  |   От нас  |    Нам    |     CPS    | Сессий |")
+     print("|        Address |  Duration |      Sent |      Recv |        CPS | Session|")
      print("|----------------+-----------+-----------+-----------+------------+--------|")     
-#    Сортировка по линиям. i - (ttySx, modem, tcpip)     
-#    j - адрес линка.
+#    Grouped by line. i is the line (ttySx, modem, tcpip)     
+#    j is the link address.
        for (j in addr) 
        {
         if (total_link[i,j]!=0) 
         {
 	  printf("|%15s |", j) 
-          if (total_time[i,j]>59) {printf(" %5.1f %3s |",total_time[i,j]/60,"мин")} else {printf(" %5d %3s |",total_time[i,j],"сек")}
-          if (total_trafS[i,j]>999) {printf(" %8.1fК |", total_trafS[i,j]/1024)} else {printf(" %9d |", total_trafS[i,j])}
-          if (total_trafR[i,j]>999) {printf(" %8.1fК |", total_trafR[i,j]/1024)} else {printf(" %9d |", total_trafR[i,j])}
+          if (total_time[i,j]>59) {printf(" %5.1f %3s |",total_time[i,j]/60,"min")} else {printf(" %5d %3s |",total_time[i,j],"sec")}
+          if (total_trafS[i,j]>999) {printf(" %8.1fK |", total_trafS[i,j]/1024)} else {printf(" %9d |", total_trafS[i,j])}
+          if (total_trafR[i,j]>999) {printf(" %8.1fK |", total_trafR[i,j]/1024)} else {printf(" %9d |", total_trafR[i,j])}
           if (total_time[i,j]!=0)
 	   {total_cps=(total_trafS[i,j]+total_trafR[i,j])/total_time[i,j]}
 	  else
@@ -55,20 +55,23 @@ END {
 	 }
 	}
        print("`----------------+-----------+-----------+-----------+------------+--------|")
-       printf("          Итого: |")
-       printf(" %5.1f %3s |",sum_time/60,"мин")
-       printf(" %8.1fК |", sum_trafS/1024)
-       printf(" %8.1fК |", sum_trafR/1024)
+       printf("          Total: |")
+       printf(" %5.1f %3s |",sum_time/60,"min")
+       printf(" %8.1fK |", sum_trafS/1024)
+       printf(" %8.1fK |", sum_trafR/1024)
        printf("      -     |")
        printf(" %6d |\n",sum_link)
        print("                 `---------------------------------------------------------'\n")
        sum_time=0;sum_trafS=0;sum_trafR=0;sum_link=0
      }  
      
-     print("Суммарная статистика по линиям за " dat)
-     printf("  Общий трафик, send/recv:  %0.1fК / %0.1fК\n", trafS/1024,trafR/1024)
-     print ("  Удачных сессий: " sumC)
-     print ("  Плохих сессий: " sumF)
-     print ("  Всего сессий: " sumC+sumF)
-     printf("  Общее время в online: %5.1f мин\n",  sumLin/60)
+     print("Line totals for " dat)
+     print("")
+     # Same colon column as qhistory: pad to one more than the longest
+     # label ("Successful sessions"), so one space remains before ':'.
+     printf("%-20s: %0.1fK / %0.1fK\n", "Total, sent/recv", trafS/1024, trafR/1024)
+     printf("%-20s: %d\n", "Successful sessions", sumC)
+     printf("%-20s: %d\n", "Failed sessions", sumF)
+     printf("%-20s: %d\n", "Total sessions", sumC+sumF)
+     printf("%-20s: %0.1f min\n", "Total time online", sumLin/60)
      }

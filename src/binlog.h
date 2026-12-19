@@ -41,9 +41,12 @@ time_t		binlog_began(void);
  *
  * addr NULL means the FTN address is not known yet. The four address
  * fields cannot be omitted; they stay zero, which a reader shows as
- * 0:0/0.0. Do not pass a made-up address. bytes_sent and bytes_rcvd
- * are the same 32-bit session totals the text history writes
- * (toff - stot); they are zero-extended into the 64-bit fields.
+ * 0:0/0.0. Do not pass a made-up address. files_sent is how many
+ * finished sends the peer acknowledged. files_rcvd is how many
+ * temps were renamed into inbound. Skips, partials and an ND hold
+ * that was never published are not included. bytes_sent and
+ * bytes_rcvd are the same 32-bit session totals the text history
+ * writes (toff - stot); they are zero-extended into the 64-bit fields.
  * inbound, successful, password and listed are booleans.
  * `listed' is the same O_LST flag the text history writes as "L"
  * (on BinkP it is set only when binkplisted is on).
