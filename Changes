@@ -1,5 +1,5 @@
-Version 0.60.5-dev
-~~~~~~~~~~~~~~~~~~
+Version 0.60.5
+~~~~~~~~~~~~~~
 - binkp: ND and NDA, as specified in FSP-1027 Draft-1.
 - session file counts: received when renamed into inbound, sent when the peer acks a finished transfer.
 - binkp: a received file that cannot be written, synced or

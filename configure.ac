@@ -1,5 +1,5 @@
 dnl Process this file with autoconf to produce a configure script.
-AC_INIT([qico],[0.60.5-dev])
+AC_INIT([qico],[0.60.5])
 AC_PREREQ(2.53)
 AC_CONFIG_SRCDIR([src/main.c])
 AC_CONFIG_HEADERS([config.h])
