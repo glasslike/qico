@@ -133,6 +133,7 @@ runonchat,C_STR,0,NULL
 runonemsi,C_STR,0,NULL
 sendonly,C_YESNO,0,"no"
 server,C_STR,2,NULL
+serveraddr,C_STR,2,NULL
 serverpwd,C_STR,0,NULL
 share,C_ADRSTRL,0,NULL
 showintro,C_YESNO,0,"yes"

@@ -73,6 +73,7 @@ int cls_conn(int type, const char *port, const char *addr)
 			memcpy( &sa.sin_addr, he->h_addr, he->h_length );
 		else {
 			DEBUG(('I',1,"cls_conn: unknown address: %s", addr));
+			errno = EADDRNOTAVAIL;
 			return -1;
 		}
 	} else if ( ( type & CLS_SERVER ) && !( type & CLS_UDP ) )
