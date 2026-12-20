@@ -407,7 +407,7 @@ static int modem_chat(char *cmd, slist_t *oks, slist_t *nds, slist_t *ers, slist
             }
 
         if ( show )
-            write_log( buf );
+            write_log( "%s", buf );
 
         for( cs = ers; cs; cs = cs->next )
             if ( !strncmp( buf, cs->str, strlen( cs->str ))) {
