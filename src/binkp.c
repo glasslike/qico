@@ -2333,7 +2333,7 @@ static int store_data(BPS *bp)
 		bp->rftime ? bp->rftime : "0" );
 
 	if ( rxstatus ) {
-		msgs(( rxstatus == RX_SUSPEND ) ? BPM_SKIP : BPM_GOT, tmp );
+		msgs(( rxstatus == RX_SUSPEND ) ? BPM_SKIP : BPM_GOT, "%s", tmp );
 		rxclose( &rxfd, ( rxstatus == RX_SUSPEND ) ? FOP_SUSPEND : FOP_SKIP );
 		bp->recv_file = 0;
 		return 1;
@@ -2372,7 +2372,7 @@ static int store_data(BPS *bp)
 			write_log( "Binkp: got too many data (%lu of %lu expected)",
 				(long) bp->rxpos, (long) recvf.ftot );
 			rxclose( &rxfd, FOP_SUSPEND );
-			msgs( BPM_SKIP, tmp );
+			msgs( BPM_SKIP, "%s", tmp );
 		} else if ( bp->rxpos == (int) recvf.ftot) {
 			if ( fsync( fileno( rxfd )) != 0 ) {
 				int	e = errno;
@@ -2396,7 +2396,7 @@ static int store_data(BPS *bp)
 						rxclose( &rxfd, FOP_ERROR );
 					return binkp_save_error( bp );
 				}
-				msgs( BPM_GOT, tmp );
+				msgs( BPM_GOT, "%s", tmp );
 			} else {
 				closed = rxclose( &rxfd, FOP_OK );
 				if ( closed == FOP_ERROR ) {
@@ -2404,9 +2404,9 @@ static int store_data(BPS *bp)
 					return binkp_save_error( bp );
 				}
 				if ( closed != FOP_OK )
-					msgs( BPM_SKIP, tmp );
+					msgs( BPM_SKIP, "%s", tmp );
 				else
-					msgs( BPM_GOT, tmp );
+					msgs( BPM_GOT, "%s", tmp );
 			}
 			qpfrecv();
 		}
@@ -2606,7 +2606,7 @@ static void binkp_hs(BPS *bp)
 			xstrcat( tmp, ftnaddrtoda( &pp->addr ), 511 );
 		}
 
-	msgs( BPM_ADR, tmp );
+	msgs( BPM_ADR, "%s", tmp );
 }
 
 
