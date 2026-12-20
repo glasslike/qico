@@ -1680,7 +1680,19 @@ int main(int argc, char **argv, char **envp)
 #ifdef HAVE_SETLOCALE
 	setlocale(LC_ALL, "C");
 #endif
-/*cyr*/	printf("\033(K");fflush(stdout);
+	/* Linux console: ESC ( K maps G0 to the user font map (cyrillic).
+	 * Other terminals take it as the German NRC set (@ is shown as a
+	 * section sign, ~ as sharp s), so send it only to the console.
+	 * Leave the map selected. setfont already activates the user map
+	 * and leaves it on; ESC ( B would switch the console to Latin-1,
+	 * and there is no portable way to read the previous G0 map back. */
+	{
+		const char *term = getenv( "TERM" );
+		if ( term && !strncmp( term, "linux", 5 )) {
+			printf( "\033(K" );
+			fflush( stdout );
+		}
+	}
 
 	signal(SIGALRM, sighup);
 	alarm(6);
