@@ -709,8 +709,8 @@ void debugTransmittedPkt(int type, int crc32, word len, byte format, dword crcDe
              s2 = s1 + ((int) strlen(s1)) + 1;
              s3 = s2 + ((int) strlen(s2)) + 1;
              s4 = s3 + ((int) strlen(s3)) + 1;
-             sprintf( buf1, "INIT (appinfo='%s')", (char *) txbufin );
-             sprintf( buf2, "(can='%s'  want='%s'  options='%s'  pktprefix='%s')",
+             snprintf( buf1, sizeof( buf1 ), "INIT (appinfo='%s')", (char *) txbufin );
+             snprintf( buf2, sizeof( buf2 ), "(can='%s'  want='%s'  options='%s'  pktprefix='%s')",
                  s1, s2, s3, s4 );
              break;
 
@@ -719,7 +719,7 @@ void debugTransmittedPkt(int type, int crc32, word len, byte format, dword crcDe
              break;
 
         case HPKT_FINFO:
-             sprintf( buf1, "FINFO ('%s')", txbufin );
+             snprintf( buf1, sizeof( buf1 ), "FINFO ('%s')", txbufin );
              break;
         
         case HPKT_FINFOACK:
@@ -730,27 +730,27 @@ void debugTransmittedPkt(int type, int crc32, word len, byte format, dword crcDe
              else if (rxPos == -1L) s1 = "Have";
              else if (rxPos == -2L) s1 = "Skip";
              else                   s1 = "EoB";
-             sprintf( buf1, "FINFOACK (pos=%ld %s  rxstate=%s)"/*  rxfd=%d)"*/,
+             snprintf( buf1, sizeof( buf1 ), "FINFOACK (pos=%ld %s  rxstate=%s)"/*  rxfd=%d)"*/,
                  rxPos,s1, hydra_rx_state_str( rxState ) /* ,rxfd */);
              break;
         
         case HPKT_DATA:
-             sprintf( buf1, "DATA (ofs=%ld  len=%d)",
+             snprintf( buf1, sizeof( buf1 ), "DATA (ofs=%ld  len=%d)",
                  hydra_getlong( txbufin ), (int) (len - 5));
              break;
 
         case HPKT_DATAACK:
-             sprintf( buf1, "DATAACK (ofs=%ld)", hydra_getlong( txbufin ));
+             snprintf( buf1, sizeof( buf1 ), "DATAACK (ofs=%ld)", hydra_getlong( txbufin ));
              break;
 
         case HPKT_RPOS:
-             sprintf( buf1, "RPOS (pos=%ld%s  blklen=%ld  syncid=%ld)",
+             snprintf( buf1, sizeof( buf1 ), "RPOS (pos=%ld%s  blklen=%ld  syncid=%ld)",
                  rxPos, rxPos < 0L ? " Skip" : "",
                  hydra_getlong( txbufin + (LONGx1) ), rxsyncid );
              break;
 
         case HPKT_EOF:
-             sprintf( buf1, "EOF (ofs=%ld%s)",
+             snprintf( buf1, sizeof( buf1 ), "EOF (ofs=%ld%s)",
                  txPos, txPos < 0L ? " Skip" : "" );
              break;
 
@@ -767,12 +767,12 @@ void debugTransmittedPkt(int type, int crc32, word len, byte format, dword crcDe
              break;
 
         case HPKT_DEVDATA:
-             sprintf( buf1, "DEVDATA (id=%ld  dev='%s'  len=%u)",
+             snprintf( buf1, sizeof( buf1 ), "DEVDATA (id=%ld  dev='%s'  len=%u)",
                  devtxid, devtxdev, devtxlen );
              break;
 
         case HPKT_DEVDACK:
-             sprintf( buf1, "DEVDACK (id=%ld)", hydra_getlong( rxBuf ));
+             snprintf( buf1, sizeof( buf1 ), "DEVDACK (id=%ld)", hydra_getlong( rxBuf ));
              break;
 
         default: /* This couldn't possibly happen! ;-) */
@@ -1035,8 +1035,8 @@ static void debugReceivedPkt(dword crcDebug, int crcType)
              s2 = s1 + ((int) strlen(s1)) + 1;
              s3 = s2 + ((int) strlen(s2)) + 1;
              s4 = s3 + ((int) strlen(s3)) + 1;
-             sprintf( buf1, "INIT (appinfo='%s')", (char *) rxBuf );
-             sprintf( buf2, "(can='%s'  want='%s'  options='%s'  pktprefix='%s')",
+             snprintf( buf1, sizeof( buf1 ), "INIT (appinfo='%s')", (char *) rxBuf );
+             snprintf( buf2, sizeof( buf2 ), "(can='%s'  want='%s'  options='%s'  pktprefix='%s')",
                  s1, s2, s3, s4 );
              break;
 
@@ -1045,27 +1045,27 @@ static void debugReceivedPkt(dword crcDebug, int crcType)
             break;
 
         case HPKT_FINFO:
-            sprintf( buf1, "FINFO ('%s'  rxstate=%s)", rxBuf, hydra_rx_state_str( rxState ));
+            snprintf( buf1, sizeof( buf1 ), "FINFO ('%s'  rxstate=%s)", rxBuf, hydra_rx_state_str( rxState ));
             break;
 
         case HPKT_FINFOACK:
-            sprintf( buf1, "FINFOACK (pos=%ld  txstate=%s)"/*  txfd=%d)"*/,
+            snprintf( buf1, sizeof( buf1 ), "FINFOACK (pos=%ld  txstate=%s)"/*  txfd=%d)"*/,
                 hydra_getlong( rxBuf ), hydra_tx_state_str( txState )/*, txfd*/);
             break;
 
         case HPKT_DATA:
-            sprintf( buf1, "DATA (rxstate=%s  pos=%ld  len=%u)",
+            snprintf( buf1, sizeof( buf1 ), "DATA (rxstate=%s  pos=%ld  len=%u)",
                 hydra_rx_state_str( rxState ), hydra_getlong( rxBuf ),
                 (word) (rxpktlen - ((int) (LONGx1))));
             break;
 
         case HPKT_DATAACK:
-            sprintf( buf1, "DATAACK (rxstate=%s  pos=%ld)",
+            snprintf( buf1, sizeof( buf1 ), "DATAACK (rxstate=%s  pos=%ld)",
                 hydra_rx_state_str( rxState ), hydra_getlong( rxBuf ));
             break;
 
         case HPKT_RPOS:
-            sprintf( buf1, "RPOS (pos=%ld%s  blklen=%u->%ld  syncid=%ld%s  txstate=%s)"/*  txfd=%d)"*/,
+            snprintf( buf1, sizeof( buf1 ), "RPOS (pos=%ld%s  blklen=%u->%ld  syncid=%ld%s  txstate=%s)"/*  txfd=%d)"*/,
                 hydra_getlong( rxBuf ),
                 hydra_getlong( rxBuf ) < 0L ? " Skip" : "",
                 txBlkLen, hydra_getlong( rxBuf + (LONGx1)),
@@ -1075,13 +1075,13 @@ static void debugReceivedPkt(dword crcDebug, int crcType)
             break;
 
         case HPKT_EOF:
-            sprintf( buf1, "EOF (rxstate=%s  pos=%ld%s)",
+            snprintf( buf1, sizeof( buf1 ), "EOF (rxstate=%s  pos=%ld%s)",
                 hydra_rx_state_str( rxState ), hydra_getlong( rxBuf ),
                 hydra_getlong( rxBuf ) < 0L ? " Skip" : "");
             break;
 
         case HPKT_EOFACK:
-            sprintf( buf1, "EOFACK (txstate=%s)", hydra_tx_state_str( txState ));
+            snprintf( buf1, sizeof( buf1 ), "EOFACK (txstate=%s)", hydra_tx_state_str( txState ));
             break;
 
         case HPKT_IDLE:
@@ -1094,19 +1094,19 @@ static void debugReceivedPkt(dword crcDebug, int crcType)
 
         case HPKT_DEVDATA:
             s1 = ((char *) rxBuf) + ((int) (LONGx1));
-            sprintf( buf1, "DEVDATA (id=%ld  dev=%s  len=%u",
+            snprintf( buf1, sizeof( buf1 ), "DEVDATA (id=%ld  dev=%s  len=%u",
                 hydra_getlong( rxBuf ), s1,
                 rxpktlen - (((int) (LONGx1)) + ((int) strlen(s1)) + 1));
             break;
 
         case HPKT_DEVDACK:
-            sprintf( buf1, "DEVDACK (devtxstate=%s  id=%ld)",
+            snprintf( buf1, sizeof( buf1 ), "DEVDACK (devtxstate=%s  id=%ld)",
                 hydra_dpkttx_state_str( devtxstate ),
                 hydra_getlong( rxBuf ));
             break;
 
         default:
-            sprintf( buf1, "Unkown pkttype %d (txstate=%s  rxstate=%s)",
+            snprintf( buf1, sizeof( buf1 ), "Unkown pkttype %d (txstate=%s  rxstate=%s)",
                 (int) rxBuf[rxpktlen], hydra_tx_state_str( txState ),
                 hydra_rx_state_str( rxState ));
             break;
