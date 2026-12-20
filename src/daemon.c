@@ -507,7 +507,7 @@ void daemon_mode()
 	time_t t;
 	fd_set rfds;
 	cls_cl_t *uis,*uit;
-	cls_ln_t *lins,*lnt;
+	cls_ln_t *lins;
 	struct timeval tv;
 	struct sockaddr sa;
 
@@ -856,7 +856,7 @@ nlkil:				is_ip=0;bink=0;
 					if(rc<0)DEBUG(('I',3,"xrecv_l: %s",strerror(errno)));
 					if(rc>0) {
 						sa.sa_family=AF_INET;
-						for(lins=ln,lnt=NULL;lins&&(memcmp(lins->addr,&sa,salen)||FETCH16(buf)!=lins->id);lnt=lins,lins=lins->next);
+						for(lins=ln;lins&&(memcmp(lins->addr,&sa,salen)||FETCH16(buf)!=lins->id);lins=lins->next);
 						if(!lins) {
 							cls_ln_t *lt=NULL;lins=ln;
 							while(lins) {
@@ -887,7 +887,13 @@ nlkil:				is_ip=0;bink=0;
 							lins->emsi=NULL;
 							lins->emsilen=0;
 							lins->next=NULL;
-							if(ln)lnt->next=lins;
+							/*
+							 * Link the new line after the last one the cleanup kept.
+							 * That node is lt. The scan used to remember the old tail,
+							 * and the cleanup above may have freed it. When the cleanup
+							 * kept nothing, ln is NULL and this line becomes the head.
+							 */
+							if(ln)lt->next=lins;
 							    else ln=lins;
 						}
 						DEBUG(('I',9,"lines_cl: recv %d bytes from %d",rc,lins->id));
