@@ -342,12 +342,15 @@ void log_config_errors_flush(const char *masterlog)
 void parse_log_levels(void)
 {
 	char	*w, *levels = xstrdup( cfgs( CFG_LOGLEVELS )), *lvrun;
-	int	c;
+	unsigned char	c;
 
 	memset( facilities_levels, 0, sizeof( facilities_levels ));
 	lvrun = levels;
 	while(( w = strsep( &lvrun, ",;" ))) {
-		c = *w++;
+		/* an empty item ("" by default, or "A1,,B2"): nothing to read */
+		if ( !*w )
+			continue;
+		c = (unsigned char) *w++;
 		if ( *w )
 			facilities_levels[c] = atoi( w );
 	}
