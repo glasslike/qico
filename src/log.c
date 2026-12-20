@@ -260,7 +260,7 @@ void vwrite_log(const char *str, int dbg)
 		break;
 
 	case LT_SYSLOG:
-		syslog( syslog_priority, newstr );
+		syslog( syslog_priority, "%s", newstr );
 		break;
 	}
 }

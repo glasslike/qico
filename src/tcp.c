@@ -483,7 +483,7 @@ tcp_connect_socks(char *name)
 			}
 
 			if ( p )
-				write_log( p );
+				write_log( "%s", p );
 			xfree( auth );
 			return (FALSE);
 		}
