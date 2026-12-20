@@ -24,6 +24,7 @@ autoticskip,C_YESNO,0,"no"
 binkplisted,C_YESNO,0,"yes"
 binkpopt,C_STR,0,"MB"
 binlog,C_PATH,0,NULL
+bptimeout,C_INT,0,"300"
 bsooutbound,C_PATH,2,NULL
 callonflavors,C_STR,0,"NDCI"
 cancall,C_STR,0,"CM"

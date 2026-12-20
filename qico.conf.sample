@@ -527,6 +527,13 @@ waitcarrier	60
 # handshake timeout
 hstimeout	60
 
+# binkp: end the session when nothing at all comes from the remote and
+# nothing can be sent for this many seconds (default 300). 0 uses the
+# default. Some networks freeze a TCP connection in the middle of a
+# file; the next session resumes it, so a shorter timeout (60) gets
+# the file sooner.
+;bptimeout	60
+
 ###############################################################################
 ### station info and session parameters #######################################
 ###############################################################################

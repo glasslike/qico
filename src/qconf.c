@@ -16,6 +16,7 @@ cfgstr_t configtab[CFG_NNN+1]={
 	{"binkplisted",C_YESNO,0,NULL,"yes"},
 	{"binkpopt",C_STR,0,NULL,"MB"},
 	{"binlog",C_PATH,0,NULL,NULL},
+	{"bptimeout",C_INT,0,NULL,"300"},
 	{"bsooutbound",C_PATH,2,NULL,NULL},
 	{"callonflavors",C_STR,0,NULL,"NDCI"},
 	{"cancall",C_STR,0,NULL,"CM"},
