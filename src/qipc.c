@@ -136,7 +136,7 @@ void title(const char *str, ...)
 
 	qsendpkt( QC_TITLE, QLNAME, lin, strlen( lin ) + 1 );
 	if ( cfgi( CFG_USEPROCTITLE ))
-		setproctitle( lin );
+		setproctitle( "%s", lin );
 }
 
 
