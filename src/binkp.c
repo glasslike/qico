@@ -106,6 +106,7 @@ static const char *weekday_names[] = {
 
 /* Used by handshake guards below; defined after the option parser. */
 static int msgs(char id, char *str, ...);
+static int binkp_recv_complete(BPS *bp, const char *tmp);
 
 
 /*
@@ -1728,6 +1729,21 @@ static int M_file(BPS *bp, byte *arg)
 		bp->recv_file = 1;
 		bp->rxpos = (size_t) recvf.soff;
 		rx_log_start();
+		if ( bp->rxpos == (size_t) recvf.ftot ) {
+			/*
+			 * Nothing is left to receive: an empty file, or
+			 * a resume at the end. A sender need not send a
+			 * data frame then (qico does not), and it waits
+			 * for M_GOT: finish the file now, as the last
+			 * data block does.
+			 */
+			char	tmp[512];
+
+			snprintf( tmp, sizeof( tmp ), "%s %lu %s", bp->rfname,
+				(unsigned long) recvf.ftot,
+				bp->rftime ? bp->rftime : "0" );
+			return binkp_recv_complete( bp, tmp );
+		}
 		break;
 	}
 
@@ -2319,6 +2335,56 @@ static int binkp_send(BPS *bp)
 
 
 /*
+ * The last byte of the file is here: sync it, then M_GOT. With ND the
+ * file is parked until the peer confirms; without ND it is renamed
+ * into inbound now. tmp is the "name size time" text of the replies.
+ * Also used at M_FILE when the offer is at the end of the file (an
+ * empty file, or a resume of a complete temp): no data frame comes
+ * then, and the sender waits for M_GOT.
+ */
+static int binkp_recv_complete(BPS *bp, const char *tmp)
+{
+	int	closed;
+
+	if ( fsync( fileno( rxfd )) != 0 ) {
+		int	e = errno;
+
+		bp->recv_file = 0;
+		sline( "Binkp: file sync error" );
+		write_log( "can't sync %s: %s", recvf.fname, strerror( e ));
+		rxclose( &rxfd, FOP_ERROR );
+		return binkp_save_error( bp );
+	}
+	bp->recv_file = 0;
+	if ( bp->opt_nd & O_THEY ) {
+		if ( rxpark( &rxfd ) != FOP_OK ) {
+			write_log( "can't hold %s", recvf.fname );
+			/*
+			 * rxpark() closes the temp when the sync fails. An
+			 * earlier refusal leaves it open.
+			 */
+			if ( rxfd )
+				rxclose( &rxfd, FOP_ERROR );
+			return binkp_save_error( bp );
+		}
+		msgs( BPM_GOT, "%s", tmp );
+	} else {
+		closed = rxclose( &rxfd, FOP_OK );
+		if ( closed == FOP_ERROR ) {
+			sline( "Binkp: file close error" );
+			return binkp_save_error( bp );
+		}
+		if ( closed != FOP_OK )
+			msgs( BPM_SKIP, "%s", tmp );
+		else
+			msgs( BPM_GOT, "%s", tmp );
+	}
+	qpfrecv();
+	return 1;
+}
+
+
+/*
  * Store received data to file
  */
 static int store_data(BPS *bp)
@@ -2359,8 +2425,6 @@ static int store_data(BPS *bp)
 		rxclose( &rxfd, FOP_ERROR );
 		return binkp_save_error( bp );
 	} else {
-		int	closed;
-
 		bp->rxpos += n;
 		recvf.foff += n;
 		DEBUG(('B',5,"data -> rxpos: %lu, recvf.foff: %lu", (long) bp->rxpos, (long) recvf.foff ));
@@ -2374,41 +2438,7 @@ static int store_data(BPS *bp)
 			rxclose( &rxfd, FOP_SUSPEND );
 			msgs( BPM_SKIP, "%s", tmp );
 		} else if ( bp->rxpos == (int) recvf.ftot) {
-			if ( fsync( fileno( rxfd )) != 0 ) {
-				int	e = errno;
-
-				bp->recv_file = 0;
-				sline( "Binkp: file sync error" );
-				write_log( "can't sync %s: %s", recvf.fname, strerror( e ));
-				rxclose( &rxfd, FOP_ERROR );
-				return binkp_save_error( bp );
-			}
-			bp->recv_file = 0;
-			if ( bp->opt_nd & O_THEY ) {
-				if ( rxpark( &rxfd ) != FOP_OK ) {
-					write_log( "can't hold %s", recvf.fname );
-					/*
-					 * rxpark() closes the temp when the
-					 * sync fails. An earlier refusal
-					 * leaves it open.
-					 */
-					if ( rxfd )
-						rxclose( &rxfd, FOP_ERROR );
-					return binkp_save_error( bp );
-				}
-				msgs( BPM_GOT, "%s", tmp );
-			} else {
-				closed = rxclose( &rxfd, FOP_OK );
-				if ( closed == FOP_ERROR ) {
-					sline( "Binkp: file close error" );
-					return binkp_save_error( bp );
-				}
-				if ( closed != FOP_OK )
-					msgs( BPM_SKIP, "%s", tmp );
-				else
-					msgs( BPM_GOT, "%s", tmp );
-			}
-			qpfrecv();
+			return binkp_recv_complete( bp, tmp );
 		}
 	}
 
