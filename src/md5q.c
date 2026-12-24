@@ -83,7 +83,7 @@ static void MD5_memset PROTO_LIST ((POINTER, int, unsigned int));
 #define S43 15
 #define S44 21
 
-static void MD5Transform PROTO_LIST ((UINT4 [4], unsigned char [64]));
+static void MD5Transform PROTO_LIST ((UINT4 [4], const unsigned char [64]));
 
 static unsigned char PADDING[64] = {
     0x80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
@@ -130,8 +130,7 @@ Rotation is separate from addition to prevent recomputation.
 /* MD5 initialization. Begins an MD5 operation, writing a new context.
  */
 /* static */
-void MD5Init (context)
-MD5_CTX *context;                                        /* context */
+void MD5Init (MD5_CTX *context)
 {
     context->count[0] = context->count[1] = 0;
 
@@ -148,10 +147,7 @@ MD5_CTX *context;                                        /* context */
   context.
  */
 /* static */
-void MD5Update (context, input, inputLen)
-MD5_CTX *context;                                        /* context */
-unsigned char *input;                                /* input block */
-unsigned int inputLen;                     /* length of input block */
+void MD5Update (MD5_CTX *context, const unsigned char *input, unsigned int inputLen)
 {
     unsigned int i, index, partLen;
 
@@ -186,9 +182,7 @@ unsigned int inputLen;                     /* length of input block */
   the message digest and zeroizing the context.
  */
 /* static */
-void MD5Final (digest, context)
-unsigned char digest[16];                         /* message digest */
-MD5_CTX *context;                                       /* context */
+void MD5Final (unsigned char digest[16], MD5_CTX *context)
 {
     unsigned char bits[8];
     unsigned int index, padLen;
@@ -213,9 +207,7 @@ MD5_CTX *context;                                       /* context */
 
 /* MD5 basic transformation. Transforms state based on block.
  */
-static void MD5Transform (state, block)
-UINT4 state[4];
-unsigned char block[64];
+static void MD5Transform (UINT4 state[4], const unsigned char block[64])
 {
     UINT4 a = state[0], b = state[1], c = state[2], d = state[3], x[16];
 
@@ -382,13 +374,11 @@ RFC 2104                          HMAC                     February 1997
 */
 
 void
-hmac_md5(text, text_len, key, key_len, digest)
-unsigned char*  text;                /* pointer to data stream */
-int             text_len;            /* length of data stream */
-unsigned char*  key;                 /* pointer to authentication key */
-int             key_len;             /* length of authentication key */
-md_caddr_t      digest;              /* caller digest to be filled in */
-
+hmac_md5(const unsigned char *text,  /* pointer to data stream */
+         int text_len,               /* length of data stream */
+         const unsigned char *key,   /* pointer to authentication key */
+         int key_len,                /* length of authentication key */
+         md_caddr_t digest)          /* caller digest to be filled in */
 {
     MD5_CTX context;
     unsigned char k_ipad[65];    /* inner padding -
@@ -576,7 +566,7 @@ char *md5_digest(const char *pwd, const unsigned char *challenge)
 
     if ( !pwd || !challenge )
         return NULL;
-    hmac_md5( challenge + 1, (int) challenge[0], pwd, strlen( pwd ), digest );
+    hmac_md5( challenge + 1, (int) challenge[0], (const unsigned char *) pwd, strlen( pwd ), digest );
     ret = xcalloc( 1, MD5_DIGEST_LEN * 2 + 5 );
     bin2strhex((unsigned char *) ret, digest, MD5_DIGEST_LEN );
 
