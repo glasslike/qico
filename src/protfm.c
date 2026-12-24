@@ -177,6 +177,16 @@ int rxopen(char *name, time_t rtime, off_t rsize, FILE **f)
 
 	if(!name || !*name) return FOP_ERROR;
 	xstrcpy(bn, qbasename(name), MAX_PATH);
+	/*
+	 * "dir/", "." and ".." name no file in the inbound. binkp drops
+	 * them in binkp_disk_name(); Hydra, ZModem and Janus come here
+	 * directly. Skip them, or a suspend makes the remote offer them
+	 * again in each session.
+	 */
+	if(!*bn || !strcmp(bn, ".") || !strcmp(bn, "..")) {
+		write_log("bad file name '%s' from remote, skipped", name);
+		return FOP_SKIP;
+	}
 	mapname((char*)bn, cfgs(CFG_MAPIN), MAX_PATH);
  	recvf.start=time(NULL);
 	xfree(recvf.fname);
