@@ -1,12 +1,14 @@
-/* A Bison parser, made from flagexp.y, by GNU bison 1.75.  */
+/* A Bison parser, made by GNU Bison 3.8.2.  */
 
-/* Skeleton parser for Yacc-like parsing with Bison,
-   Copyright (C) 1984, 1989, 1990, 2000, 2001, 2002 Free Software Foundation, Inc.
+/* Bison interface for Yacc-like parsers in C
 
-   This program is free software; you can redistribute it and/or modify
+   Copyright (C) 1984, 1989-1990, 2000-2015, 2018-2021 Free Software Foundation,
+   Inc.
+
+   This program is free software: you can redistribute it and/or modify
    it under the terms of the GNU General Public License as published by
-   the Free Software Foundation; either version 2, or (at your option)
-   any later version.
+   the Free Software Foundation, either version 3 of the License, or
+   (at your option) any later version.
 
    This program is distributed in the hope that it will be useful,
    but WITHOUT ANY WARRANTY; without even the implied warranty of
@@ -14,66 +16,92 @@
    GNU General Public License for more details.
 
    You should have received a copy of the GNU General Public License
-   along with this program; if not, write to the Free Software
-   Foundation, Inc., 59 Temple Place - Suite 330,
-   Boston, MA 02111-1307, USA.  */
+   along with this program.  If not, see <https://www.gnu.org/licenses/>.  */
 
-/* As a special exception, when this file is copied by Bison into a
-   Bison output file, you may use that output file without restriction.
-   This special exception was added by the Free Software Foundation
-   in version 1.24 of Bison.  */
+/* As a special exception, you may create a larger work that contains
+   part or all of the Bison parser skeleton and distribute that work
+   under terms of your choice, so long as that work isn't itself a
+   parser generator using the skeleton or a modified version thereof
+   as a parser skeleton.  Alternatively, if you modify or redistribute
+   the parser skeleton itself, you may (at your option) remove this
+   special exception, which will cause the skeleton and the resulting
+   Bison output files to be licensed under the GNU General Public
+   License without this special exception.
 
-#ifndef BISON_FLAGEXP_H
-# define BISON_FLAGEXP_H
+   This special exception was added by the Free Software Foundation in
+   version 2.2 of Bison.  */
 
-/* Tokens.  */
+/* DO NOT RELY ON FEATURES THAT ARE NOT DOCUMENTED in the manual,
+   especially those whose name start with YY_ or yy_.  They are
+   private implementation details that can be changed or removed.  */
+
+#ifndef YY_YY_FLAGEXP_H_INCLUDED
+# define YY_YY_FLAGEXP_H_INCLUDED
+/* Debug traces.  */
+#ifndef YYDEBUG
+# define YYDEBUG 0
+#endif
+#if YYDEBUG
+extern int yydebug;
+#endif
+
+/* Token kinds.  */
 #ifndef YYTOKENTYPE
 # define YYTOKENTYPE
-   /* Put the tokens into the symbol table, so that GDB and other debuggers
-      know about them.  */
-   enum yytokentype {
-     DATESTR = 258,
-     GAPSTR = 259,
-     PHSTR = 260,
-     TIMESTR = 261,
-     ADDRSTR = 262,
-     PATHSTR = 263,
-     ANYSTR = 264,
-     IDENT = 265,
-     NUMBER = 266,
-     AROP = 267,
-     LOGOP = 268,
-     EQ = 269,
-     NE = 270,
-     GT = 271,
-     GE = 272,
-     LT = 273,
-     LE = 274,
-     AND = 275,
-     OR = 276,
-     NOT = 277,
-     XOR = 278,
-     LB = 279,
-     RB = 280,
-     COMMA = 281,
-     ADDRESS = 282,
-     ITIME = 283,
-     CONNSTR = 284,
-     SPEED = 285,
-     CONNECT = 286,
-     PHONE = 287,
-     MAILER = 288,
-     CID = 289,
-     FLTIME = 290,
-     FLDATE = 291,
-     EXEC = 292,
-     FLLINE = 293,
-     PORT = 294,
-     FLFILE = 295,
-     HOST = 296,
-     SFREE = 297
-   };
+  enum yytokentype
+  {
+    YYEMPTY = -2,
+    YYEOF = 0,                     /* "end of file"  */
+    YYerror = 256,                 /* error  */
+    YYUNDEF = 257,                 /* "invalid token"  */
+    DATESTR = 258,                 /* DATESTR  */
+    GAPSTR = 259,                  /* GAPSTR  */
+    PHSTR = 260,                   /* PHSTR  */
+    TIMESTR = 261,                 /* TIMESTR  */
+    ADDRSTR = 262,                 /* ADDRSTR  */
+    PATHSTR = 263,                 /* PATHSTR  */
+    ANYSTR = 264,                  /* ANYSTR  */
+    IDENT = 265,                   /* IDENT  */
+    NUMBER = 266,                  /* NUMBER  */
+    AROP = 267,                    /* AROP  */
+    LOGOP = 268,                   /* LOGOP  */
+    EQ = 269,                      /* EQ  */
+    NE = 270,                      /* NE  */
+    GT = 271,                      /* GT  */
+    GE = 272,                      /* GE  */
+    LT = 273,                      /* LT  */
+    LE = 274,                      /* LE  */
+    AND = 275,                     /* AND  */
+    OR = 276,                      /* OR  */
+    NOT = 277,                     /* NOT  */
+    XOR = 278,                     /* XOR  */
+    LB = 279,                      /* LB  */
+    RB = 280,                      /* RB  */
+    COMMA = 281,                   /* COMMA  */
+    ADDRESS = 282,                 /* ADDRESS  */
+    ITIME = 283,                   /* ITIME  */
+    CONNSTR = 284,                 /* CONNSTR  */
+    SPEED = 285,                   /* SPEED  */
+    CONNECT = 286,                 /* CONNECT  */
+    PHONE = 287,                   /* PHONE  */
+    MAILER = 288,                  /* MAILER  */
+    CID = 289,                     /* CID  */
+    FLTIME = 290,                  /* FLTIME  */
+    FLDATE = 291,                  /* FLDATE  */
+    EXEC = 292,                    /* EXEC  */
+    FLLINE = 293,                  /* FLLINE  */
+    PORT = 294,                    /* PORT  */
+    FLFILE = 295,                  /* FLFILE  */
+    HOST = 296,                    /* HOST  */
+    SFREE = 297                    /* SFREE  */
+  };
+  typedef enum yytokentype yytoken_kind_t;
 #endif
+/* Token kinds.  */
+#define YYEMPTY -2
+#define YYEOF 0
+#define YYerror 256
+#define YYUNDEF 257
 #define DATESTR 258
 #define GAPSTR 259
 #define PHSTR 260
@@ -115,16 +143,18 @@
 #define HOST 296
 #define SFREE 297
 
-
-
-
-#ifndef YYSTYPE
-typedef int yystype;
-# define YYSTYPE yystype
+/* Value type.  */
+#if ! defined YYSTYPE && ! defined YYSTYPE_IS_DECLARED
+typedef int YYSTYPE;
+# define YYSTYPE_IS_TRIVIAL 1
+# define YYSTYPE_IS_DECLARED 1
 #endif
+
 
 extern YYSTYPE yylval;
 
 
-#endif /* not BISON_FLAGEXP_H */
+int yyparse (void);
 
+
+#endif /* !YY_YY_FLAGEXP_H_INCLUDED  */
