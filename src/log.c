@@ -414,7 +414,7 @@ int chatlog_init(const char *remname, const ftnaddr_t *ra, int side)
 	}
 
 	if ( cfgs( CFG_CHATTOEMAIL )) {
-		snprintf( str, MAX_PATH, "/tmp/qlemail.%04lx", (long) getpid());
+		snprintf( str, sizeof( str ), "/tmp/qlemail.%04lx", (long) getpid());
 		lemail = fopen( str, "wt" );
 		if ( !lemail )
 			write_log( "can't create temporary email-log file" );
