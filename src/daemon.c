@@ -283,6 +283,7 @@ static void daemon_evt(int chld,char *buf,int rc,int mode)
 		sendrpkt(0,chld,"");
 		write_log("exiting by operator's request!\n");
 		stop_daemon();
+		break; /* stop_daemon() does not return */
 	    case QR_CONF:
 		DEBUG(('I',2,"client %d: request to reread config",uis->id));
 		write_log("trying to reread config by request...");

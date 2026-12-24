@@ -1167,6 +1167,7 @@ static int inputstr(char *str, char *name, int mode)
 					if(hstcurr==hstlast){hstcurr=tmp;xbeep();break;}
 					hstcurr++;
 				}
+				/* fall through */
 			case KEY_UP:
 				if(hstlast&&hstcurr) {
 					if(!hst[HSTMAX]) {
@@ -1691,6 +1692,7 @@ int main(int argc, char **argv, char **envp)
 			break;
 		    case 'v':
 			u_vers("qcc");
+			break; /* u_vers() does not return */
 		    default:
 			usage(argv[0]);
 		}

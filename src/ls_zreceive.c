@@ -124,6 +124,7 @@ int ls_zrecvfinfo(ZFILEINFO *f, int frame, int first)
 		switch((rc=ls_zrecvhdr(ls_rxHdr,&hlen,ls_HeaderTimeout))) {
 		case ZRQINIT:		/* Send ZRINIT again */
 			first = 1;      /* We will trust in first ZFIN after ZRQINIT */
+			/* fall through */
 		case ZNAK:
 		case LSZ_TIMEOUT:
 			DEBUG(('Z',2,"ls_zrecvfinfo: %d, %s",rc,LSZ_FRAMETYPES[rc+LSZ_FTOFFSET]));
@@ -256,6 +257,7 @@ int ls_zrecvfile(int pos)
 			switch((rc=ls_zrecvdata(rxbuf,&len,ls_DataTimeout,ls_Protocol&LSZ_OPTCRC32))) {
 			case ZCRCE:
 				needzdata = 1;
+				/* fall through */
 			case ZCRCG:
 				DEBUG(('Z',2,"ls_zrecvfile: ZCRC%c, %d bytes at %d",rc==ZCRCE?'E':'G',len,rxpos));
 				rxpos += len;
@@ -267,6 +269,7 @@ int ls_zrecvfile(int pos)
 				break;
 			case ZCRCW:
 				needzdata = 1;
+				/* fall through */
 			case ZCRCQ:
 				DEBUG(('Z',2,"ls_zrecvfile: ZCRC%c, %d bytes at %d",rc==ZCRCW?'W':'Q',len,rxpos));
 				rxpos += len;

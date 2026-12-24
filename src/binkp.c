@@ -1708,6 +1708,7 @@ static int M_file(BPS *bp, byte *arg)
 		 */
 		write_log( "Binkp: error open file for write \"%s\"", recvf.fname );
 
+		/* fall through */
 	case FOP_SUSPEND:
 		DEBUG(('B',2,"trying to suspend file \"%s\"", recvf.fname ));
 		msgs( BPM_SKIP, "%s %lu %s", bp->rfname, (long) recvf.ftot, bp->rftime );

@@ -286,6 +286,7 @@ int main(int argc, char **argv,char **envp)
             break;
         case 'v':
             u_vers("qctl");
+            break; /* u_vers() does not return */
         default:
             usage(argv[0]);
         }

@@ -265,7 +265,7 @@ int ls_zrecvhdr(byte *hdr, int *hlen, int timeout)
 			break;
 		case rhZVBIN32:
 			crcl = 4;
-			/* Fall throught */
+			/* Fall through */
 		case rhZVBIN:
 		case rhZVHEX:
 			if(c > LSZ_MAXHLEN) {
@@ -279,7 +279,7 @@ int ls_zrecvhdr(byte *hdr, int *hlen, int timeout)
 			break;
 		case rhZBIN32:
 			crcl = 4;
-			/* Fall throught */
+			/* Fall through */
 		case rhZBIN:
 		case rhZHEX:
 			if(c < 0 || c > LSZ_MAXFRAME) {

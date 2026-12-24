@@ -1187,6 +1187,7 @@ int session(int originator, int type, ftnaddr_t *calladdr, int speed)
                 return S_REDIAL | S_ADDTRY;
             }
 
+            /* fall through */
         case SESSION_EMSI:
             rc = emsisession( originator, calladdr, speed );
             break;

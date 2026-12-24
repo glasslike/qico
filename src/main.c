@@ -394,6 +394,7 @@ int main(int argc, char **argv, char **envp)
             case 'f':
                 detached = FALSE;
 
+                /* fall through */
             case 'd':
                 daemon = DM_DAEMON;
                 break;
@@ -423,6 +424,7 @@ int main(int argc, char **argv, char **envp)
             case 'T':
                 verbose_config = 1;
 
+                /* fall through */
             case 't':
                 daemon = DM_CONFIG;
                 break;

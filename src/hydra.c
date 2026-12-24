@@ -1711,9 +1711,8 @@ int hydra_send(char *txpathname, char *txalias)
                      break;
                  }
 
-                 /* fallthrough to HTX_EOF */
-
             /*---------------------------------------------------------*/
+                 /* fall through */
             case HTX_EOF:
                  hydra_putlong( txbufin, (dword) txPos );
                  txpkt((word) LONGx1, HPKT_EOF);
