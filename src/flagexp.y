@@ -22,11 +22,9 @@
 #endif
 #define YYDEBUG 0
 
-#ifdef YYTEXT_POINTER
+/* flaglex.c (flex) defines yytext as a pointer, with or without a lex
+ * that configure finds: never declare it as an array here */
 extern char *yytext;
-#else
-extern char yytext[];
-#endif
 extern char *yyPTR;
 extern int yylex();
 extern void flaglex_reset(void);
