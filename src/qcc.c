@@ -107,6 +107,7 @@
 #ifndef GWINSZ_IN_SYS_IOCTL
 #include <termios.h>
 #endif
+#include <poll.h>
 
 #ifdef MAXPATHLEN
 #  define MAX_PATH MAXPATHLEN
@@ -983,6 +984,27 @@ static RETSIGTYPE sighup(int sig)
 #endif
 }
 
+/*
+ * Call it when readkey() gives no key. stdin at EOF (a pipe whose
+ * writer went away, e.g. "docker exec" without -t after the client
+ * left) or a terminal that hung up stays readable for select(), and
+ * getch() gives ERR at once: without this check qcc loops at 100% CPU
+ * for ever. Not POLLNVAL: old macOS poll() gives it for any tty.
+ */
+static int stdin_gone(void)
+{
+	struct pollfd pfd;
+
+	pfd.fd = 0;
+	/* POSIX reports POLLHUP when not asked for, but NetBSD ttpoll()
+	 * only when it is in events */
+	pfd.events = POLLIN | POLLHUP;
+	pfd.revents = 0;
+	if ( poll( &pfd, 1, 0 ) < 0 )
+		return 0;
+	return ( pfd.revents & ( POLLHUP | POLLERR )) != 0;
+}
+
 static int findslot(char *slt)
 {
 	int i;
@@ -1229,6 +1251,12 @@ static int inputstr(char *str, char *name, int mode)
 				bp=sp=cp=sl=0;
 				break;
 			default:
+				if ( ch == ERR && stdin_gone() ) {
+					/* no half typed input for the caller */
+					sl = sp = 0;
+					quitflag = 1;
+					break;
+				}
 				while(getmessages(NULL)>0);
 				tim=time(NULL);tt=localtime(&tim);
 				wattron(whdr,COLOR_PAIR(15));
@@ -1672,6 +1700,10 @@ int main(int argc, char **argv, char **envp)
 	signal(SIGHUP,sighup);
 	signal(SIGTERM,sighup);
 	signal(SIGSEGV,sighup);
+	if ( !isatty( 0 )) {
+		fprintf( stderr, "qcc needs a terminal on stdin.\n" );
+		return 1;
+	}
 	sock=cls_conn(CLS_UI,port,addr);
 	if(sock<0) {
 		fprintf(stderr,"can't connect to server: %s.\n",strerror(errno));
@@ -1793,7 +1825,11 @@ int main(int argc, char **argv, char **envp)
 		} while(ch>0);
 		if(rc>0&&FD_ISSET(0,&rfds)) {
 		ch=readkey();
-		if(ch==ERR)continue;
+		if(ch==ERR) {
+			if ( stdin_gone() )
+				quitflag=1;
+			continue;
+		}
 #ifdef KEY_RESIZE
 		if(ch==KEY_RESIZE)continue;
 #endif
