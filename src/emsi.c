@@ -565,7 +565,7 @@ void emsi_makedat(ftnaddr_t *remaddr, unsigned long mail, unsigned long files,
 	snprintf( tmp, TMP_LEN,
 		"{TRAF}{%lX %lX}{MOH#}{[%lX]}{TRX#}{[%lX]}{TZUTC}{[%+03d%02d]}",
 		mail, files, mail + files,
-		tm + c, c / 3600, abs( c % 3600 ));
+		(unsigned long) ( tm + c ), c / 3600, abs( c % 3600 ));
 	EMSI_CAT( tmp );
 
 	EMSI_CAT( "{OHFR}{" );

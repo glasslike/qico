@@ -1256,7 +1256,7 @@ int session(int originator, int type, ftnaddr_t *calladdr, int speed)
             write_log( "can't open '%s' for writing: %s", ccs, strerror( errno ));
         else {
             fprintf( h, "%s,%ld,%ld,%s,%s%s%c%d,%lu,%lu\n",
-                rnode->tty, rnode->starttime, sest,
+                rnode->tty, (long) rnode->starttime, (long) sest,
                 remote_id,
                 ( rnode->options & O_PWD) ? "P" : "",
                 ( rnode->options & O_LST ) ? "L" : "",

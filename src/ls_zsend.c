@@ -245,7 +245,7 @@ int ls_zsendfinfo(ZFILEINFO *f, unsigned long sernum, long *pos)
 	xstrcpy((char *)txbuf,f->name,1024);
 	p = txbuf + strlen(f->name);
 	*p = '\x00'; p++;
-	snprintf((char *)p,1024-(p-txbuf+1),"%ld %lo %o %o %ld %ld",f->size,f->mtime,(int)0,(int)sernum,f->filesleft,f->bytesleft);
+	snprintf((char *)p,1024-(p-txbuf+1),"%ld %lo %o %o %ld %ld",f->size,(unsigned long)f->mtime,(int)0,(int)sernum,f->filesleft,f->bytesleft);
 	finfolen = strlen((char *)txbuf) + strlen((char *)p) + 2;
 
 	do {
