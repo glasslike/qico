@@ -532,7 +532,8 @@ int tty_isfree(const char *port, const char *nodial)
 	if ( !LCK_NAME(lckname, port) )
 		return -1;
 	if (( f = fopen( lckname, "r" ))) {
-		fscanf( f, "%d", &pid );
+		if ( fscanf( f, "%d", &pid ) != 1 )
+			pid = 0;
 		fclose( f );
 		if ( pid && kill( pid, 0 ) && ( errno == ESRCH )) {
 			lunlink( lckname );
@@ -613,7 +614,8 @@ void tty_unlock(const char *port)
 	if ( !LCK_NAME(lckname, p) )
 		return;
 	if (( f = fopen( lckname, "r" ))) {
-		fscanf( f, "%ld", &pid );
+		if ( fscanf( f, "%ld", &pid ) != 1 )
+			pid = 0;
 		fclose( f );
 	}
 

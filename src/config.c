@@ -148,7 +148,7 @@ static int getaddrl(falist_t **to, const char *from)
 
 static int getfasl(faslist_t **to, const char *from)
 {
-	char		*p;
+	const char	*p;
 	FTNADDR_T	(ta);
 
 	if ( !parseftnaddr( from, &ta, &DEFADDR, 0 ))
@@ -160,7 +160,8 @@ static int getfasl(faslist_t **to, const char *from)
 	p = strchr( from, ' ' );
 	if ( !p )
 		return 0;
-	p = skip_blanks( p );
+	while ( XBLANK( p ))
+		p++;
 	faslist_add( to, p, &ta );
 	return 1;
 }
