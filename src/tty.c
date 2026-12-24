@@ -1245,6 +1245,7 @@ int tio_set_flow_control(int fd, TIO *t, int type)
     struct termiox tix;
 #endif
 
+    (void) fd;
     DEBUG(('T',2,"tio_set_flow_control(%s%s%s%s )",
         type & FLOW_HARD   ? " HARD": "",
         type & FLOW_XON_IN ? " XON_IN": "",

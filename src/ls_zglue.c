@@ -97,6 +97,7 @@ int zmodem_receive(char *c, int canzap) {
 	int save_abort = 0;
 	int opts = LSZ_OPTCRC32|LSZ_OPTSKIPGUARD;
 
+	(void) c;
 	DEBUG(('Z',1,"zmodem_receive"));
 	switch(canzap & 0x00FF) {
 	case 2:

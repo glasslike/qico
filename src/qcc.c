@@ -970,6 +970,7 @@ static void freshall(void)
 
 static RETSIGTYPE sigwinch(int sig)
 {
+	(void) sig;
 	sizechanged=1;
 #ifdef SYS5SIGNALS
  	signal(SIGWINCH,sigwinch);
@@ -978,6 +979,7 @@ static RETSIGTYPE sigwinch(int sig)
 
 static RETSIGTYPE sighup(int sig)
 {
+	(void) sig; /* used only with SYS5SIGNALS */
 	quitflag=1;
 #ifdef SYS5SIGNALS
 	signal(sig,sighup);
@@ -1663,6 +1665,7 @@ int main(int argc, char **argv, char **envp)
 	struct winsize size;
 #endif
 
+	(void) envp; /* initsetproctitle() is empty where setproctitle() exists */
 	initsetproctitle( argc, argv, envp );
 
  	while((c=getopt(argc,argv,

@@ -140,6 +140,7 @@ void write_log(const char *str,...)
 
 static RETSIGTYPE timeout(int sig)
 {
+    (void) sig;
     write_log("got timeout");
     exit(1);
 }
@@ -222,6 +223,7 @@ int main(int argc, char **argv,char **envp)
     unsigned char digest[16] = {0};
     char *str = NULL, flv = '?', *port = NULL, *addr = NULL, *tty = NULL, *pwd = NULL;
     struct stat filestat;
+    (void) envp;
 #ifdef HAVE_SETLOCALE
      setlocale(LC_ALL, "C");
 #endif

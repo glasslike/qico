@@ -612,6 +612,7 @@ static int emsisession(int originator, ftnaddr_t *calladdr, int speed)
     falist_t *pp = NULL;
     qitem_t *q = NULL;
     
+    (void) speed;
     was_req = 0;
     got_req = 0;
     receive_callback = receivecb;
@@ -1044,6 +1045,7 @@ static int emsisession(int originator, ftnaddr_t *calladdr, int speed)
 
 static RETSIGTYPE sessalarm(int sig)
 {
+    (void) sig;
     signal( SIGALRM, SIG_DFL );
     write_log("session limit of %d minutes is over", cfgi( CFG_MAXSESSION ));
     tty_gothup = HUP_SESLIMIT;

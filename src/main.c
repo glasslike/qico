@@ -356,6 +356,7 @@ int main(int argc, char **argv, char **envp)
 
     FTNADDR_T( fa );
 
+    (void) envp; /* initsetproctitle() is empty where setproctitle() exists */
     initsetproctitle( argc, argv, envp );
 
 #ifdef HAVE_SETLOCALE
