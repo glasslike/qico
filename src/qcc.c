@@ -792,8 +792,8 @@ static void freshpfile(int b, int e, pfile_t *s, int act)
 	wmove(wmain,7,b);bar(s->foff,s->ftot,e-b-9);waddch(wmain,' ');
 	waddstr(wmain,timestr((s->ftot-s->foff)/s->cps));
 	wattrset(wmain,COLOR_PAIR(1));
-	mvwprintw(wmain,8,b,"Total: %ld%c of %ld%c",(unsigned long) SIZES(s->toff+s->foff),
-	    SIZEC(s->toff+s->foff),(unsigned long) SIZES(s->ttot),SIZEC(s->ttot));
+	mvwprintw(wmain,8,b,"Total: %ld%c of %ld%c",(unsigned long) SIZES((dword)(s->toff+s->foff)),
+	    SIZEC(s->toff+s->foff),(unsigned long) SIZES((dword)s->ttot),SIZEC(s->ttot));
 	wattron(wmain,A_BOLD);
 	wmove(wmain,9,b);bar(s->toff+s->foff,s->ttot,e-b-9);waddch(wmain,' ');
 	waddstr(wmain,timestr((s->ttot-s->toff-s->foff)/s->cps));
@@ -848,7 +848,7 @@ static void logit(char *str,WINDOW *w,int s)
 
 	while( str && *str && *str++ != ']' );
 	xstrcpy( bbf + len, str, COL - len );
-	len = strlen( bbf ) > COL ? COL : strlen( bbf );
+	len = strlen( bbf ) > (size_t) COL ? COL : (int) strlen( bbf );
 
 	if(s>=0)cu=(slots[s]->lm==slots[s]->lc);
 	getyx(w,y,x);
@@ -932,8 +932,8 @@ static void freshqueue(void)
 		waddstr(wmain,q->addr);
 		for(k=0;k<COL-24-Q_MAXBIT-strlen(q->addr);k++)waddch(wmain,' ');
 		snprintf(str,MAX_STRING," %5lu%c %6lu%c  %3d  ",
-		    (unsigned long)SIZES(q->mail),SIZEC(q->mail),
-		    (unsigned long)SIZES(q->files),SIZEC(q->files),q->try);
+		    (unsigned long)SIZES((dword)q->mail),SIZEC(q->mail),
+		    (unsigned long)SIZES((dword)q->files),SIZEC(q->files),q->try);
 		waddstr(wmain,str);
 		for(k=0,l=1;k<Q_MAXBIT;k++) {
 			if(q_pos!=q->n)wattron(wmain,COLOR_PAIR(qclrs[k]));
@@ -1054,7 +1054,7 @@ static int inputstr(char *str, char *name, int mode)
 	memset(str,0,MAX_STRING);
 	edm=1;freshhelp();wnoutrefresh(whelp);
 	ms=mode?(mode==1?40:5):(MAX_STRING-2);
-	if(ms<strlen(name))ms=strlen(name)+1;
+	if((size_t)ms<strlen(name))ms=strlen(name)+1;
 	if((ms+2)>COL)
 		ms=COL-2;
 	vl=ms-1;
@@ -1304,7 +1304,7 @@ rei:	zone=strtoul(myaddr,&nm,10);
 	inputstr(buf,name,1);
 	*(long*)ou=0;flv='n';
 	if(*buf>32) {
-		for(i=0,n=0;i<strlen(buf)&&flv!='e';i++) {
+		for(i=0,n=0;(size_t)i<strlen(buf)&&flv!='e';i++) {
 			if(buf[i]>='0'&&buf[i]<='9'){n=n*10+buf[i]-'0';if(n>32767){beep();goto rei;}}
 			  else if(buf[i]==':'){zone=n?n:zone;n=0;}
 			    else if(buf[i]=='/'){net=n?n:net;n=0;}
@@ -1567,7 +1567,7 @@ static int getmessages(char *bbx)
 					if(slots[rc]->chats>=MH)
 					    xstrcpy(slots[rc]->cl,(char*)p,MH*CHH-1);
 					else slots[rc]->chats++;
-				} else if(strlen(slots[rc]->cl)>=(MH*(CHH-1))) {
+				} else if(strlen(slots[rc]->cl)>=(size_t)(MH*(CHH-1))) {
 					/*
 					 * Drop the oldest chat line by sliding the rest down in
 					 * the same buffer. dest and src overlap; same class of

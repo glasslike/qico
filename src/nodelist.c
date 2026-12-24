@@ -1359,7 +1359,7 @@ static int ndl_compile(void)
 	pos = sizeof( idxh_t );
 
 	fseeko( idx, sizeof( idxh_t ), SEEK_SET );
-	for( k = 0; k < nlists; k++ ) {
+	for( k = 0; (size_t) k < nlists; k++ ) {
 		if ( fwrite( &lists[k].info, sizeof( idx_l_t ), 1, idx ) != 1
 			|| fwrite( lists[k].name, lists[k].info.nsize, 1, idx ) != 1 )
 		{
@@ -1380,7 +1380,7 @@ static int ndl_compile(void)
 		/* Delete duplicates */
 		k = 0;
 
-		while( k < total - 1 ) {
+		while( (size_t) k < total - 1 ) {
 			if ( !memcmp( &ies[k].addr, &ies[k + 1].addr, sizeof( ies->addr ))) {
 				if ( firsteq < 0 )
 					firsteq = k;
@@ -1435,7 +1435,7 @@ static int ndl_compile(void)
 failure:
 	xfree( ies );
 	if ( lists ) {
-		for( k = 0; k < nlists; k++ )
+		for( k = 0; (size_t) k < nlists; k++ )
 			xfree( lists[k].name );
 		xfree( lists );
 	}

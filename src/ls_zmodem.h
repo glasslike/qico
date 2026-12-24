@@ -97,7 +97,8 @@
 #define LSZ_INIT_CRC			((ls_Protocol & LSZ_OPTCRC32)?LSZ_INIT_CRC32:LSZ_INIT_CRC16)
 #define LSZ_TEST_CRC			((ls_Protocol & LSZ_OPTCRC32)?LSZ_TEST_CRC32:LSZ_TEST_CRC16)
 #define LSZ_UPDATE_CRC(b,crc)	((ls_Protocol & LSZ_OPTCRC32)?(LSZ_UPDATE_CRC32(b,crc)):(LSZ_UPDATE_CRC16(b,crc)))
-#define LSZ_FINISH_CRC(crc)		((ls_Protocol & LSZ_OPTCRC32)?(LSZ_FINISH_CRC32(crc)):(LSZ_FINISH_CRC16(crc)))
+/* long: on 32-bit systems the CRC32 finish (& 0xffffffffl) is unsigned */
+#define LSZ_FINISH_CRC(crc)		((ls_Protocol & LSZ_OPTCRC32)?(long)(LSZ_FINISH_CRC32(crc)):(LSZ_FINISH_CRC16(crc)))
 
 /* Byte positions within header array */
 #define LSZ_F0		3		/* First flags byte */

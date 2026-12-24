@@ -2321,7 +2321,7 @@ static int binkp_send(BPS *bp)
 					qpfsend();
 				}
 				
-				if ( rc < BP_BLKSIZE && bp->txpos == sendf.ftot ) {
+				if ( rc < BP_BLKSIZE && bp->txpos == (size_t) sendf.ftot ) {
 					bp->wait_got = 1;
 					bp->send_file = 0;
 				}
@@ -2450,13 +2450,13 @@ static int store_data(BPS *bp)
 
 		qpfrecv();
         
-		if ( bp->rxpos > (int) recvf.ftot ) {
+		if ( bp->rxpos > (size_t) recvf.ftot ) {
 			bp->recv_file = 0;
 			write_log( "Binkp: got too many data (%lu of %lu expected)",
 				(long) bp->rxpos, (long) recvf.ftot );
 			rxclose( &rxfd, FOP_SUSPEND );
 			msgs( BPM_SKIP, "%s", tmp );
-		} else if ( bp->rxpos == (int) recvf.ftot) {
+		} else if ( bp->rxpos == (size_t) recvf.ftot) {
 			return binkp_recv_complete( bp, tmp );
 		}
 	}

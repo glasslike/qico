@@ -143,7 +143,7 @@ int zmodem_receive(char *c, int canzap) {
 			ls_zdonereceiver();
 			return LSZ_OK;
 		case ZFILE:
-			if(-1 == f.filesleft) {
+			if((unsigned long) -1 == f.filesleft) {
 				write_log("zmodem: file %s information bad, skip it",f.name);
 				frame = ZSKIP;
 			} else {
