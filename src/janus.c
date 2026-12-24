@@ -52,7 +52,7 @@ int janus(void)
 	long   xmit_retry;       /* Time to retransmit lost FNAMEPKT or EOF packet */
 	long   lasttx = 0L;      /* Position within file of last data block we sent*/
 	long   rpos_retry;       /* Time at which to retry RPOS packet             */
-	long   rpos_sttime;      /* Time at which we started current RPOS sequence */
+	time_t rpos_sttime;      /* Time at which we started current RPOS sequence */
 	long   last_rpostime;    /* Timetag of last RPOS which we performed        */
 	long   last_blkpos = 0L; /* File position of last out-of-sequence BLKPKT   */
 	flist_t *l;
