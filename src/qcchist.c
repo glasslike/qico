@@ -445,8 +445,15 @@ static time_t local_midnight(time_t now, int *yday, int *year)
 	struct tm copy;
 	struct tm *p = localtime( &now );
 
-	if ( !p )
+	if ( !p ) {
+		/* localtime() fails only for a time out of its range: give
+		 * the callers a day that is not a real one, not garbage */
+		if ( yday )
+			*yday = -1;
+		if ( year )
+			*year = -1;
 		return now;
+	}
 	copy = *p;
 	if ( yday )
 		*yday = copy.tm_yday;
