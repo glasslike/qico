@@ -77,11 +77,9 @@
 #endif
 #define YYDEBUG 0
 
-#ifdef YYTEXT_POINTER
+/* flaglex.c (flex) defines yytext as a pointer, with or without a lex
+ * that configure finds: never declare it as an array here */
 extern char *yytext;
-#else
-extern char yytext[];
-#endif
 extern char *yyPTR;
 extern int yylex();
 extern void flaglex_reset(void);
@@ -101,7 +99,7 @@ static int checkline(int lnum);
 static int yyerror(char *s);
 static int flxpres;
 
-#line 105 "flagexp.c"
+#line 103 "flagexp.c"
 
 # ifndef YY_CAST
 #  ifdef __cplusplus
@@ -693,10 +691,10 @@ static const yytype_int8 yytranslate[] =
 /* YYRLINE[YYN] -- Source line where rule number YYN was defined.  */
 static const yytype_int8 yyrline[] =
 {
-       0,    58,    58,    61,    63,    65,    67,    70,    71,    73,
-      75,    77,    79,    81,    83,    85,    87,    89,    91,    93,
-      95,    97,    99,   101,   104,   107,   109,   112,   114,   117,
-     119
+       0,    56,    56,    59,    61,    63,    65,    68,    69,    71,
+      73,    75,    77,    79,    81,    83,    85,    87,    89,    91,
+      93,    95,    97,    99,   102,   105,   107,   110,   112,   115,
+     117
 };
 #endif
 
@@ -1289,175 +1287,175 @@ yyreduce:
   switch (yyn)
     {
   case 2: /* fullline: expression  */
-#line 59 "flagexp.y"
+#line 57 "flagexp.y"
                         {flxpres=yyvsp[0];}
-#line 1295 "flagexp.c"
+#line 1293 "flagexp.c"
     break;
 
   case 3: /* expression: elemexp  */
-#line 62 "flagexp.y"
+#line 60 "flagexp.y"
                         {yyval = yyvsp[0];}
-#line 1301 "flagexp.c"
+#line 1299 "flagexp.c"
     break;
 
   case 4: /* expression: NOT expression  */
-#line 64 "flagexp.y"
+#line 62 "flagexp.y"
                         {yyval = !(yyvsp[0]);}
-#line 1307 "flagexp.c"
+#line 1305 "flagexp.c"
     break;
 
   case 5: /* expression: expression LOGOP expression  */
-#line 66 "flagexp.y"
+#line 64 "flagexp.y"
                         {yyval = logic(yyvsp[-2],yyvsp[-1],yyvsp[0]);}
-#line 1313 "flagexp.c"
+#line 1311 "flagexp.c"
     break;
 
   case 6: /* expression: LB expression RB  */
-#line 68 "flagexp.y"
+#line 66 "flagexp.y"
                         {yyval = yyvsp[-1];}
-#line 1319 "flagexp.c"
+#line 1317 "flagexp.c"
     break;
 
   case 8: /* elemexp: CONNECT AROP NUMBER  */
-#line 72 "flagexp.y"
+#line 70 "flagexp.y"
                         {yyval = checkspeed(yyvsp[-1],yyvsp[0],1);}
-#line 1325 "flagexp.c"
+#line 1323 "flagexp.c"
     break;
 
   case 9: /* elemexp: SPEED AROP NUMBER  */
-#line 74 "flagexp.y"
+#line 72 "flagexp.y"
                         {yyval = checkspeed(yyvsp[-1],yyvsp[0],0);}
-#line 1331 "flagexp.c"
+#line 1329 "flagexp.c"
     break;
 
   case 10: /* elemexp: SFREE AROP NUMBER PATHSTR  */
-#line 76 "flagexp.y"
+#line 74 "flagexp.y"
                         {yyval = checksfree(yyvsp[-2],yyvsp[-1]);}
-#line 1337 "flagexp.c"
+#line 1335 "flagexp.c"
     break;
 
   case 11: /* elemexp: CONNSTR CONNSTR  */
-#line 78 "flagexp.y"
+#line 76 "flagexp.y"
                         {yyval = checkconnstr();}
-#line 1343 "flagexp.c"
+#line 1341 "flagexp.c"
     break;
 
   case 12: /* elemexp: PHONE PHSTR  */
-#line 80 "flagexp.y"
+#line 78 "flagexp.y"
                         {yyval = checkphone();}
-#line 1349 "flagexp.c"
+#line 1347 "flagexp.c"
     break;
 
   case 13: /* elemexp: MAILER IDENT  */
-#line 82 "flagexp.y"
+#line 80 "flagexp.y"
                         {yyval = checkmailer();}
-#line 1355 "flagexp.c"
+#line 1353 "flagexp.c"
     break;
 
   case 14: /* elemexp: CID PHSTR  */
-#line 84 "flagexp.y"
+#line 82 "flagexp.y"
                         {yyval = checkcid();}
-#line 1361 "flagexp.c"
+#line 1359 "flagexp.c"
     break;
 
   case 15: /* elemexp: HOST IDENT  */
-#line 86 "flagexp.y"
+#line 84 "flagexp.y"
                         {yyval = checkhost();}
-#line 1367 "flagexp.c"
+#line 1365 "flagexp.c"
     break;
 
   case 16: /* elemexp: PORT IDENT  */
-#line 88 "flagexp.y"
+#line 86 "flagexp.y"
                         {yyval = checkport();}
-#line 1373 "flagexp.c"
+#line 1371 "flagexp.c"
     break;
 
   case 17: /* elemexp: EXEC ANYSTR  */
-#line 90 "flagexp.y"
+#line 88 "flagexp.y"
                         {yyval = checkexec();}
-#line 1379 "flagexp.c"
+#line 1377 "flagexp.c"
     break;
 
   case 18: /* elemexp: FLFILE PATHSTR  */
-#line 92 "flagexp.y"
+#line 90 "flagexp.y"
                         {yyval = checkfile();}
-#line 1385 "flagexp.c"
+#line 1383 "flagexp.c"
     break;
 
   case 19: /* elemexp: FLLINE NUMBER  */
-#line 94 "flagexp.y"
+#line 92 "flagexp.y"
                         {yyval = checkline(yyvsp[0]);}
-#line 1391 "flagexp.c"
+#line 1389 "flagexp.c"
     break;
 
   case 20: /* elemexp: ITIME timestring  */
-#line 96 "flagexp.y"
+#line 94 "flagexp.y"
                         {yyval = yyvsp[0];}
-#line 1397 "flagexp.c"
+#line 1395 "flagexp.c"
     break;
 
   case 21: /* elemexp: FLTIME gapstring  */
-#line 98 "flagexp.y"
+#line 96 "flagexp.y"
                         {yyval = yyvsp[0];}
-#line 1403 "flagexp.c"
+#line 1401 "flagexp.c"
     break;
 
   case 22: /* elemexp: FLDATE datestring  */
-#line 100 "flagexp.y"
+#line 98 "flagexp.y"
                         {yyval = yyvsp[0];}
-#line 1409 "flagexp.c"
+#line 1407 "flagexp.c"
     break;
 
   case 23: /* elemexp: ADDRESS ADDRSTR  */
-#line 102 "flagexp.y"
+#line 100 "flagexp.y"
                         {yyval = yyvsp[0];}
-#line 1415 "flagexp.c"
+#line 1413 "flagexp.c"
     break;
 
   case 24: /* flag: IDENT  */
-#line 105 "flagexp.y"
+#line 103 "flagexp.y"
                         {yyval = checkflag();}
-#line 1421 "flagexp.c"
+#line 1419 "flagexp.c"
     break;
 
   case 25: /* datestring: DATESTR  */
-#line 108 "flagexp.y"
+#line 106 "flagexp.y"
                         {yyval = yyvsp[0];}
-#line 1427 "flagexp.c"
+#line 1425 "flagexp.c"
     break;
 
   case 26: /* datestring: DATESTR COMMA datestring  */
-#line 110 "flagexp.y"
+#line 108 "flagexp.y"
                         {yyval = logic(yyvsp[-2],OR,yyvsp[0]);}
-#line 1433 "flagexp.c"
+#line 1431 "flagexp.c"
     break;
 
   case 27: /* timestring: TIMESTR  */
-#line 113 "flagexp.y"
+#line 111 "flagexp.y"
                         {yyval = yyvsp[0];}
-#line 1439 "flagexp.c"
+#line 1437 "flagexp.c"
     break;
 
   case 28: /* timestring: TIMESTR COMMA timestring  */
-#line 115 "flagexp.y"
+#line 113 "flagexp.y"
                         {yyval = logic(yyvsp[-2],OR,yyvsp[0]);}
-#line 1445 "flagexp.c"
+#line 1443 "flagexp.c"
     break;
 
   case 29: /* gapstring: GAPSTR  */
-#line 118 "flagexp.y"
+#line 116 "flagexp.y"
                         {yyval = yyvsp[0];}
-#line 1451 "flagexp.c"
+#line 1449 "flagexp.c"
     break;
 
   case 30: /* gapstring: GAPSTR COMMA gapstring  */
-#line 120 "flagexp.y"
+#line 118 "flagexp.y"
                         {yyval = logic(yyvsp[-2],OR,yyvsp[0]);}
-#line 1457 "flagexp.c"
+#line 1455 "flagexp.c"
     break;
 
 
-#line 1461 "flagexp.c"
+#line 1459 "flagexp.c"
 
       default: break;
     }
@@ -1650,7 +1648,7 @@ yyreturnlab:
   return yyresult;
 }
 
-#line 122 "flagexp.y"
+#line 120 "flagexp.y"
 
 
 static int logic(int e1, int op, int e2)
