@@ -461,9 +461,11 @@ void binlog_write(const char *path, const ftnaddr_t *addr,
 		if ( write_full( fd, bl_sig, BL_SIG_LEN ) < 0 ) {
 			int saved = errno;
 
-			ftruncate( fd, 0 );
 			write_log( "binlog: can't write signature to '%s': %s",
 				pathcopy, strerror( saved ));
+			if ( ftruncate( fd, 0 ) < 0 )
+				write_log( "binlog: can't truncate '%s', remove it: %s",
+					pathcopy, strerror( errno ));
 			unlock_file( fd );
 			close( fd );
 			return;
@@ -522,8 +524,10 @@ void binlog_write(const char *path, const ftnaddr_t *addr,
 		 * Roll back a partial record before anybody else appends.
 		 * If we die here, the next session repairs the same tail.
 		 */
-		ftruncate( fd, end );
 		write_log( "binlog: short write on '%s': %s", pathcopy, strerror( saved ));
+		if ( ftruncate( fd, end ) < 0 )
+			write_log( "binlog: can't roll back '%s': %s",
+				pathcopy, strerror( errno ));
 	}
 
 	unlock_file( fd );
