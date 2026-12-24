@@ -563,6 +563,11 @@ flags		qico team
 # client/server port. default is 60178.
 # can be use number or service from /etc/services. (nonif)
 ;server		qicoui
+# address the client/server port listens on (qcc, qctl). default: all
+# addresses. 127.0.0.1 keeps it local. qcc and qctl still connect to
+# localhost unless -a is given. On loopback, serverpwd can be left out
+# if local users are trusted.
+;serveraddr	127.0.0.1
 
 # password for clients auth.
 ;serverpwd	coolpwd
