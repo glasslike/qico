@@ -93,6 +93,7 @@ int ls_zrecvfinfo(ZFILEINFO *f, int frame, int first)
 	int zfins = 0;	/* ZFIN counter -- we will trust only MAY of them on first stage */
 	char flags;
 	int win;
+	unsigned long mtime;	/* time_t can be wider than long: read it through this */
 
 	DEBUG(('Z',1,"ls_zrecvfinfo: frame %d, %s, first: %d",frame,LSZ_FRAMETYPES[frame+LSZ_FTOFFSET],first));
 	/* Send temporary variables */
@@ -150,7 +151,10 @@ int ls_zrecvfinfo(ZFILEINFO *f, int frame, int first)
 			if(!rc) { 		/* Everything is OK, decode frame */
 				xstrcpy(f->name,(char *)rxbuf,MAX_PATH);
 				f->name[MAX_PATH-1] = '\x00';
-				if(sscanf((char *)rxbuf+strlen(f->name)+1,"%ld %lo %o %o %ld %ld",(long*)&f->size,(unsigned long*)&f->mtime,(unsigned*)&len,(unsigned*)&ls_SerialNum,(long*)&f->filesleft,(long*)&f->bytesleft) < 2) {
+				mtime = 0;
+				rc = sscanf((char *)rxbuf+strlen(f->name)+1,"%ld %lo %o %o %ld %ld",(long*)&f->size,&mtime,(unsigned*)&len,(unsigned*)&ls_SerialNum,(long*)&f->filesleft,(long*)&f->bytesleft);
+				f->mtime = (time_t) mtime;
+				if(rc < 2) {
 					DEBUG(('Z',1,"ls_zrecvfinfo: file info is corrupted: '%s'",rxbuf+strlen(f->name)+1));
 					f->filesleft = -1;
 				}
