@@ -56,6 +56,7 @@
  */
 
 #include "headers.h"
+#include <limits.h>
 #include "binlog.h"
 #include <fnmatch.h>
 #include "ls_zmodem.h"
@@ -82,6 +83,21 @@ void addflist(flist_t **fl, char *loc, char *rem, char kill, off_t off, FILE *lo
 
 	DEBUG(('S',2,"Add file: '%s', sendas: '%s', kill: '%c', fromLO: %s, offset: %ld, type: %ld",
 		loc, rem ? rem : "(null)", kill, lo ? "yes" : "no", (long) off, (long) type));
+
+	if ( bink && type != IS_FLO && loc ) {
+		struct stat sb;
+
+		/*
+		 * binkp keeps the file size and offset in an int (pfile_t):
+		 * a file of 2 GiB or more is offered with a wrapped size and
+		 * the session hangs. Leave it in the outbound.
+		 */
+		if ( !stat( loc, &sb ) && sb.st_size > INT_MAX ) {
+			write_log( "can't send %s by binkp: %lld bytes, more than 2 GiB; left in outbound",
+				loc, (long long) sb.st_size );
+			return;
+		}
+	}
 
 	if ( !bink && MAILHOURS	&& type != IS_PKT && type != IS_FLO )
 		return;
