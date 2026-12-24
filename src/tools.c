@@ -260,9 +260,9 @@ char *mapname(char *fn, char *map, size_t size)
 
 char *qbasename(const char *name)
 {
-	char *p = strrchr( name, '/' );
+	const char *p = strrchr( name, '/' );
 
-	return p ? p + 1 : (char *) name;
+	return (char *) ( p ? p + 1 : name );
 }
 
 
