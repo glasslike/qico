@@ -265,7 +265,7 @@ static char *m_header=NULL,*m_status=NULL;
 static WINDOW *wlog,*wmain,*whdr,*wstat,*whelp;
 static int sock=-1,hstlast=0;
 static char *hst[HSTMAX+1],*myaddr=NULL;
-static char qflgs[Q_MAXBIT]=Q_CHARS;
+static char qflgs[Q_MAXBIT+1]=Q_CHARS; /* +1: the NUL of the string */
 static int qclrs[Q_MAXBIT]=Q_COLORS;
 
 

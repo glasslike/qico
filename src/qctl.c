@@ -97,7 +97,7 @@
 char progname[] = "qctl";
 
 static int sock=-1;
-static char qflgs[Q_MAXBIT]=Q_CHARS;
+static char qflgs[Q_MAXBIT+1]=Q_CHARS; /* +1: the NUL of the string */
 static char buf[MSG_BUFFER];
 
 static void usage(char *ex)
