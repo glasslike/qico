@@ -930,7 +930,8 @@ static void freshqueue(void)
 		mvwaddch(wmain,i+1,0,(k>=999)?'=':' ');
   		mvwaddch( wmain, i + 1, 1, current_selector ? '>' : ' ' );
 		waddstr(wmain,q->addr);
-		for(k=0;k<COL-24-Q_MAXBIT-strlen(q->addr);k++)waddch(wmain,' ');
+		/* int: in a narrow terminal the width left is below 0 */
+		for(k=COL-24-Q_MAXBIT-(int)strlen(q->addr);k>0;k--)waddch(wmain,' ');
 		snprintf(str,MAX_STRING," %5lu%c %6lu%c  %3d  ",
 		    (unsigned long)SIZES(q->mail),SIZEC(q->mail),
 		    (unsigned long)SIZES(q->files),SIZEC(q->files),q->try);
