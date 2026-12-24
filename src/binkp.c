@@ -2794,7 +2794,7 @@ int binkpsession(int mode, ftnaddr_t *remaddr)
 		wd = ( bps->nmsgs || bps->tx_left || bps->send_eof
 			|| ( bps->send_file && txfd && !bps->wait_for_get));
 		rd = TRUE;
-		tv.tv_sec = BP_TIMEOUT;
+		tv.tv_sec = cfgi( CFG_BPTIMEOUT ) > 0 ? cfgi( CFG_BPTIMEOUT ) : BP_TIMEOUT;
 		tv.tv_usec = 0;
 		DEBUG(('B',4,"select: r=%d, w=%d, sec=%d, usec=%d", rd, wd, tv.tv_sec, tv.tv_usec));
 		rc = tty_select( &rd, &wd, &tv );
