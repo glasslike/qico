@@ -179,17 +179,22 @@ int log_init(const char *logname, const char *ttyname)
 	} else
 		n = xstrdup( progname );
 
+	/* "$facility" or "$facility:priority": fac gets the facility only */
 	prio = strchr( logname + 1, ':' );
+	len = prio ? (size_t) ( prio - logname ) : sizeof( fac );
+	if ( len > sizeof( fac ))
+		len = sizeof( fac );
+	xstrcpy( fac, logname + 1, len );
 	if ( prio ) {
 		prio++;
-		xstrcpy( fac, logname + 1, 30 );
 		if (( syslog_priority = parsefacorprio( prio, (SLNCODE *) prioritynames )) < 0 )
 			syslog_priority = LOG_INFO;
-	} else
-		xstrcpy( fac, logname + 1, 30);
+	}
 
-	if (( fc = parsefacorprio( fac, (SLNCODE *) facilitynames )) < 0 )
+	if (( fc = parsefacorprio( fac, (SLNCODE *) facilitynames )) < 0 ) {
+		xfree( n );
 		return 0;
+	}
 
 	log_type = LT_SYSLOG;
 	log_name = NULL;
