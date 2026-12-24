@@ -777,7 +777,7 @@ static void getfname(flist_t **l)
 		}
 		*l=(*l)->next;
 	}
-	if(txfd) snprintf((char *)txbuf,1024,"%s%c%lu %lo %o%c%c",(*l)->sendas,0,(long)sendf.ftot,sendf.mtime,0644,0,OUR_JCAPS);
+	if(txfd) snprintf((char *)txbuf,1024,"%s%c%lu %lo %o%c%c",(*l)->sendas,0,(long)sendf.ftot,(unsigned long)sendf.mtime,0644,0,OUR_JCAPS);
 	else snprintf((char *)txbuf,1024,"%c%c%c",0,0,OUR_JCAPS);
 }
 

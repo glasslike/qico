@@ -975,9 +975,11 @@ int outbound_setstatus(const ftnaddr_t *fa, sts_t *st)
 	char *name = get_status_name( fa );
 
 	if((f = mdfopen( name, "wt" ))) {
-		fprintf( f, "%d %d %lu %lu", st->try, st->flags, st->htime, st->utime );
+		fprintf( f, "%d %d %lu %lu", st->try, st->flags,
+			(unsigned long) st->htime, (unsigned long) st->utime );
 		if ( st->bp.name && st->bp.flags )
-			fprintf( f, " %d %lu %lu %s", st->bp.flags, (unsigned long) st->bp.size, st->bp.time, st->bp.name );
+			fprintf( f, " %d %lu %lu %s", st->bp.flags, (unsigned long) st->bp.size,
+				(unsigned long) st->bp.time, st->bp.name );
 		if ( fflush( f ) || fsync( fileno( f ))) {
 			fclose( f );
 			return 0;
@@ -1035,15 +1037,23 @@ int outbound_getstatus(const ftnaddr_t *fa, sts_t *st)
 				 * matches the %lu written by outbound_setstatus on
 				 * both ILP32 and LP64. */
 				unsigned long bp_size = 0;
+				/* time_t can be wider than long (64-bit time_t on
+				 * ILP32, OpenBSD): read the times through unsigned
+				 * long, as outbound_setstatus writes them. */
+				unsigned long htime = 0, utime = 0, bp_time = 0;
 
 				rc = fscanf( f, "%d %d %lu %lu %d %lu %lu %s",
 					&st->try, &st->flags,
-					(unsigned long*) &st->htime,
-					(unsigned long*) &st->utime,
+					&htime, &utime,
 					&st->bp.flags, &bp_size,
-					(unsigned long*) &st->bp.time,
+					&bp_time,
 					tmp );
+				if ( rc >= 4 ) {
+					st->htime = (time_t) htime;
+					st->utime = (time_t) utime;
+				}
 				st->bp.size = (size_t) bp_size;
+				st->bp.time = (time_t) bp_time;
 			}
 			fclose( f );
 
