@@ -203,7 +203,8 @@ int ls_zinitsender(int protocol, int baud, int window, char *attstr)
 		case ZCOMMAND:		/* We don't support it! */
 			DEBUG(('Z',2,"ls_zinitsender: %d, %s",rc,LSZ_FRAMETYPES[rc+LSZ_FTOFFSET]));
 			ls_storelong(ls_txHdr,0L);
-			ls_zsendhhdr(ZNAK,4,ls_txHdr);
+			if((rc=ls_zsendhhdr(ZNAK,4,ls_txHdr))<0) return rc;
+			break;
 		case ZABORT:		/* Abort this session -- we trust in ABORT! */
 			DEBUG(('Z',2,"ls_zinitsender: ABORT"));
 			return LSZ_ERROR;
