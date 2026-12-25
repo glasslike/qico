@@ -20,6 +20,9 @@
 #ifdef HAVE_LIBUTIL_H
 #include <libutil.h>
 #endif
+#ifdef HAVE_SYS_SOCKET_H
+#include <sys/socket.h>
+#endif
 #include "clserv.h"
 
 void qsendpkt(char what, const char *line, const char *buff, size_t len)
@@ -69,6 +72,17 @@ size_t qrecvpkt(char *str)
 			xsend_cb = NULL;
 		DEBUG(('I',1,"can't recv (fd=%d): %s",ssock,strerror(errno)));
 	}
+#ifdef MSG_DONTWAIT
+	/*
+	 * xrecv() leaves a datagram without a length in the queue. Drop it:
+	 * tty_select() waits on this socket and would spin on it.
+	 */
+	if ( rc == 0 ) {
+		char	junk;
+
+		(void) recv( ssock, &junk, 1, MSG_DONTWAIT );
+	}
+#endif
 	if ( rc < 3 || !str[2] )
 		return 0;
 	str[rc] = '\0';
