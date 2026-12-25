@@ -124,6 +124,7 @@ int ls_zrecvfinfo(ZFILEINFO *f, int frame, int first)
 		switch((rc=ls_zrecvhdr(ls_rxHdr,&hlen,ls_HeaderTimeout))) {
 		case ZRQINIT:		/* Send ZRINIT again */
 			first = 1;      /* We will trust in first ZFIN after ZRQINIT */
+			/* fall through */
 		case ZNAK:
 		case LSZ_TIMEOUT:
 			DEBUG(('Z',2,"ls_zrecvfinfo: %d, %s",rc,LSZ_FRAMETYPES[rc+LSZ_FTOFFSET]));
@@ -256,10 +257,11 @@ int ls_zrecvfile(int pos)
 			switch((rc=ls_zrecvdata(rxbuf,&len,ls_DataTimeout,ls_Protocol&LSZ_OPTCRC32))) {
 			case ZCRCE:
 				needzdata = 1;
+				/* fall through */
 			case ZCRCG:
 				DEBUG(('Z',2,"ls_zrecvfile: ZCRC%c, %d bytes at %d",rc==ZCRCE?'E':'G',len,rxpos));
 				rxpos += len;
-				if(len != fwrite(rxbuf,1,len,rxfd)) return ZFERR;
+				if((size_t) len != fwrite(rxbuf,1,len,rxfd)) return ZFERR;
 
 				recvf.foff = rxpos;
 				check_cps();
@@ -267,10 +269,11 @@ int ls_zrecvfile(int pos)
 				break;
 			case ZCRCW:
 				needzdata = 1;
+				/* fall through */
 			case ZCRCQ:
 				DEBUG(('Z',2,"ls_zrecvfile: ZCRC%c, %d bytes at %d",rc==ZCRCW?'W':'Q',len,rxpos));
 				rxpos += len;
-				if(len != fwrite(rxbuf,1,len,rxfd)) return ZFERR;
+				if((size_t) len != fwrite(rxbuf,1,len,rxfd)) return ZFERR;
 				ls_storelong(ls_txHdr,rxpos);
 				ls_zsendhhdr(ZACK,4,ls_txHdr);
 
@@ -299,7 +302,7 @@ int ls_zrecvfile(int pos)
 		} else {		/* We need new position -- ZDATA (and may be ZEOF) */
 			DEBUG(('Z',1,"ls_zrecvfile: want ZDATA/ZEOF at %d",rxpos));
 			if((rc=ls_zrecvnewpos(rxpos,&newpos))<0) return rc;
-			if(newpos != rxpos) {
+			if(newpos != (unsigned long) rxpos) {
 				DEBUG(('Z',1,"ls_zrecvfile: bad new position %d in %s",newpos,LSZ_FRAMETYPES[rc+LSZ_FTOFFSET]));
 				if(ls_rxAttnStr[0]) PUTSTR(ls_rxAttnStr);
 				PURGE();

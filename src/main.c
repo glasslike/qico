@@ -356,6 +356,7 @@ int main(int argc, char **argv, char **envp)
 
     FTNADDR_T( fa );
 
+    (void) envp; /* initsetproctitle() is empty where setproctitle() exists */
     initsetproctitle( argc, argv, envp );
 
 #ifdef HAVE_SETLOCALE
@@ -394,6 +395,7 @@ int main(int argc, char **argv, char **envp)
             case 'f':
                 detached = FALSE;
 
+                /* fall through */
             case 'd':
                 daemon = DM_DAEMON;
                 break;
@@ -423,6 +425,7 @@ int main(int argc, char **argv, char **envp)
             case 'T':
                 verbose_config = 1;
 
+                /* fall through */
             case 't':
                 daemon = DM_CONFIG;
                 break;

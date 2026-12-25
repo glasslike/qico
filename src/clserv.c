@@ -229,7 +229,7 @@ int xrecv(int sock, char *buf, size_t len, int wait)
 		rc = MIN( rc - 2, FETCH16( buf ));
 		if ( rc < 1 )
 			return 0;
-		if ( rc >= len ) rc = len - 2;
+		if ( (size_t) rc >= len ) rc = len - 2;
 		/* Drop the 2-byte length prefix in place. src and dest overlap,
 		 * so memcpy() is undefined and Alpine/musl FORTIFY traps it with
 		 * ud2 (SIGILL / exit 132) inside xrecv.cold. memmove() is required. */

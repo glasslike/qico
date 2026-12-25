@@ -1016,7 +1016,7 @@ int tio_set_speed(TIO *t, unsigned int speed)
 
     for( i = 0; speedtab[i].cbaud != 0; i++ )
     {
-	if ( speedtab[i].nspeed == speed ) 
+	if ( (unsigned int) speedtab[i].nspeed == speed ) 
 		{ symspeed = speedtab[i].cbaud; break; }
     }
 
@@ -1245,6 +1245,7 @@ int tio_set_flow_control(int fd, TIO *t, int type)
     struct termiox tix;
 #endif
 
+    (void) fd;
     DEBUG(('T',2,"tio_set_flow_control(%s%s%s%s )",
         type & FLOW_HARD   ? " HARD": "",
         type & FLOW_XON_IN ? " XON_IN": "",
@@ -1304,7 +1305,7 @@ int tio_trans_speed(unsigned int speed)
     struct speedtab *st;
 
     for( st = speedtab; st->nspeed != 0; st++ ) {
-        if ( st->nspeed == speed )
+        if ( (unsigned int) st->nspeed == speed )
             break;
     }
     return st->cbaud;

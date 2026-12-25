@@ -126,6 +126,7 @@ static RETSIGTYPE sigchild(int sig)
 {
 	int	rc;
 	pid_t	pid;
+	(void) sig; /* used only with SYS5SIGNALS */
 
 	pid =
 #ifdef HAVE_WAITPID
@@ -146,6 +147,7 @@ static RETSIGTYPE sigchild(int sig)
 
 static RETSIGTYPE sighup(int sig)
 {
+	(void) sig; /* used only with SYS5SIGNALS */
 	write_log( "got SIGHUP, trying to reread config..." );
 	reread_config = 1;
 #ifdef SYS5SIGNALS
@@ -156,6 +158,7 @@ static RETSIGTYPE sighup(int sig)
 
 static RETSIGTYPE sigterm(int sig)
 {
+	(void) sig;
 	write_log( "got SIGTERM, exiting!" );
 	stop_daemon();
 }
@@ -164,6 +167,7 @@ static RETSIGTYPE sigterm(int sig)
 #ifdef USE_DNOTIFY
 static RETSIGTYPE sigrt(int sig)
 {
+	(void) sig; /* used only with SYS5SIGNALS */
 	DEBUG(('Q',3,"got SIGRT"));
 	if ( do_rescan != 2 ) {
 		do_rescan = 2;
@@ -187,6 +191,7 @@ static char *sts_str(int flags)
 int daemon_xsend(int sock, const char *buf, size_t len)
 {
 	cls_cl_t *uis;
+	(void) sock; /* the sender; this goes to each emsi client */
 	for(uis=cl;uis;uis=uis->next)
 	    if(uis->type=='e'&&(!tosend||tosend==uis->sock))
 		if(xsend(uis->sock,buf,len)<0)DEBUG(('I',1,"can't send to client %d (fd=%d): %s",uis->id,uis->sock,strerror(errno)));
@@ -283,6 +288,7 @@ static void daemon_evt(int chld,char *buf,int rc,int mode)
 		sendrpkt(0,chld,"");
 		write_log("exiting by operator's request!\n");
 		stop_daemon();
+		break; /* stop_daemon() does not return */
 	    case QR_CONF:
 		DEBUG(('I',2,"client %d: request to reread config",uis->id));
 		write_log("trying to reread config by request...");

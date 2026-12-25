@@ -97,7 +97,7 @@
 char progname[] = "qctl";
 
 static int sock=-1;
-static char qflgs[Q_MAXBIT]=Q_CHARS;
+static char qflgs[Q_MAXBIT+1]=Q_CHARS; /* +1: the NUL of the string */
 static char buf[MSG_BUFFER];
 
 static void usage(char *ex)
@@ -140,6 +140,7 @@ void write_log(const char *str,...)
 
 static RETSIGTYPE timeout(int sig)
 {
+    (void) sig;
     write_log("got timeout");
     exit(1);
 }
@@ -222,6 +223,7 @@ int main(int argc, char **argv,char **envp)
     unsigned char digest[16] = {0};
     char *str = NULL, flv = '?', *port = NULL, *addr = NULL, *tty = NULL, *pwd = NULL;
     struct stat filestat;
+    (void) envp;
 #ifdef HAVE_SETLOCALE
      setlocale(LC_ALL, "C");
 #endif
@@ -286,6 +288,7 @@ int main(int argc, char **argv,char **envp)
             break;
         case 'v':
             u_vers("qctl");
+            break; /* u_vers() does not return */
         default:
             usage(argv[0]);
         }

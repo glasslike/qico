@@ -196,9 +196,9 @@ int janus(void)
 			case BLKPKT:
 				if (rxstate == RRCVBLK) {
 					unsigned int ln = FETCH32(rxbuf);
-					if (pkttype == BADPKT || ln != rxpos) {
+					if (pkttype == BADPKT || (long) ln != rxpos) {
 						if (pkttype == BLKPKT) {
-							if (ln < last_blkpos) rpos_count = 0;
+							if ((long) ln < last_blkpos) rpos_count = 0;
 							last_blkpos = ln;
 						}
 						if (timer_expired(rpos_retry))  {
