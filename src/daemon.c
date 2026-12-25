@@ -510,6 +510,7 @@ void daemon_mode()
 	cls_ln_t *lins;
 	struct timeval tv;
 	struct sockaddr sa;
+	int cd_errno = 0;
 
 	ssock = cls_conn( CLS_SERVER, cfgs( CFG_SERVER ), cfgs( CFG_SERVERADDR ));
 	if ( ssock < 0 ) {
@@ -518,8 +519,9 @@ void daemon_mode()
 	}
 	cls_close( ssock );
 
-	if ( cfgs( CFG_ROOTDIR ) && *ccs )
-		chdir(ccs);
+	/* the log is not open yet: report it after log_init() */
+	if ( cfgs( CFG_ROOTDIR ) && *ccs && chdir( ccs ) < 0 )
+		cd_errno = errno;
 	
 	if ( detached && getppid() != 1 ) {
 		signal( SIGTTOU, SIG_IGN );
@@ -552,6 +554,9 @@ void daemon_mode()
 		write_log("can't open master log '%s'",ccs);
 		exit(S_FAILURE);
 	}
+	if ( cd_errno )
+		write_log( "can't chdir to rootdir '%s': %s",
+			cfgs( CFG_ROOTDIR ), strerror( cd_errno ));
 	lins_sock=cls_conn(CLS_SERV_L,cfgs(CFG_SERVER),NULL);
 	if(lins_sock<0) {
 		write_log("can't create server_udp: %s",strerror(errno));

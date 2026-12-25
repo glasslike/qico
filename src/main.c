@@ -223,9 +223,14 @@ static void answer_mode(int type)
     socklen_t ss = sizeof( sa );
     TIO tio;
     sts_t sts;
+    int cd_errno = 0;
 
-    if ( cfgs( CFG_ROOTDIR ) && ccs[0] )
-        chdir( ccs );
+    /*
+     * The log is not open yet, and stderr can be the socket of the
+     * session: report it after log_init().
+     */
+    if ( cfgs( CFG_ROOTDIR ) && ccs[0] && chdir( ccs ) < 0 )
+        cd_errno = errno;
 
     rnode = xcalloc( 1, sizeof( ninfo_t ));
     is_ip = !isatty( 0 );
@@ -253,6 +258,9 @@ static void answer_mode(int type)
         printf( "can't open log %s!\n", ccs );
         exit( S_FAILURE );
     }
+    if ( cd_errno )
+        write_log( "can't chdir to rootdir '%s': %s",
+            cfgs( CFG_ROOTDIR ), strerror( cd_errno ));
 
     signal( SIGINT, SIG_IGN );
     signal( SIGTERM, sigerr );
