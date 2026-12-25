@@ -215,7 +215,13 @@ int janus(void)
 						last_blkpos = rxpos;
 						rpos_retry = rpos_count = 0;
                     				rxblklen -= 4;
-						if(fwrite(rxbuf+4, rxblklen, 1, rxfd)<0) {
+						/*
+						 * fwrite() returns the number of
+						 * members written (0 or 1 here),
+						 * never -1. An empty file comes as
+						 * one block without data.
+						 */
+						if(rxblklen && fwrite(rxbuf+4, rxblklen, 1, rxfd) != 1) {
 							write_log("write error on %s", recvf.fname);
 							goto giveup;
 						}
