@@ -240,6 +240,7 @@ static int emsi_parsedat(char *str, ninfo_t *dat)
 	 * size_t: on LP64 %X writes 4 bytes and leaves the high half
 	 * uninitialized, so length/CRC checks fail at random. */
 	unsigned	len_hex = 0, crc_hex = 0;
+	unsigned long	rtime = 0;
 	size_t		body_len;
 	UINT16		crc_got;
 	FTNADDR_T	(fa);
@@ -395,8 +396,11 @@ static int emsi_parsedat(char *str, ninfo_t *dat)
 			DEBUG(('E',5,"TRX#  p: '%s', t: '%s'", p, t));
 			EMSI_TOKI( &p, s )
 			DEBUG(('E',5,"TRX#  s: '%s', p: '%s'", s, p));
-			if ( sscanf( s, "%lx", (unsigned long*)&dat->time) !=1 )
-				dat->time = 0;
+			/* time_t can be wider than long: read the time
+			 * through unsigned long. */
+			if ( sscanf( s, "%lx", &rtime ) != 1 )
+				rtime = 0;
+			dat->time = (time_t) rtime;
 
 		} else p = emsi_tok( &t, "{}" );
 	}
@@ -565,7 +569,7 @@ void emsi_makedat(ftnaddr_t *remaddr, unsigned long mail, unsigned long files,
 	snprintf( tmp, TMP_LEN,
 		"{TRAF}{%lX %lX}{MOH#}{[%lX]}{TRX#}{[%lX]}{TZUTC}{[%+03d%02d]}",
 		mail, files, mail + files,
-		tm + c, c / 3600, abs( c % 3600 ));
+		(unsigned long) ( tm + c ), c / 3600, abs( c % 3600 ));
 	EMSI_CAT( tmp );
 
 	EMSI_CAT( "{OHFR}{" );

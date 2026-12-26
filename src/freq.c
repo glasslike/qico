@@ -77,7 +77,7 @@ int freq_ifextrp(slist_t *reqs)
         fprintf(r,"Site %s\n",rnode->name);
         if(!is_ip&&(ss=getenv("CALLER_ID"))&&strcasecmp(ss,"none")&&strlen(ss)>3)fprintf(r,"CallerID %s\n",ss);
         fprintf(r,"OurAKA %s\n",ftnaddrtoa(ma));
-        fprintf(r,"TRANX %08lu\n",time(NULL));
+        fprintf(r,"TRANX %08lu\n",(unsigned long) time(NULL));
         fclose(r);
         {
             const char *rp = cfgs( CFG_SRIFRP );

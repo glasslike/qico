@@ -763,7 +763,7 @@ static char *timestr(time_t tim)
 	long int hr;
 	if(tim<0) tim=0;
 	hr=tim/3600;
-	snprintf(ts,sizeof(ts),"%02ld:%02ld:%02ld",hr,tim/60-hr*60,tim%60);
+	snprintf(ts,sizeof(ts),"%02ld:%02ld:%02ld",hr,(long)(tim/60-hr*60),(long)(tim%60));
 	return ts;
 }
 
