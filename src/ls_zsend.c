@@ -290,8 +290,35 @@ int ls_zsendfinfo(ZFILEINFO *f, unsigned long sernum, long *pos)
 			cnt = 0;
 			crc = LSZ_INIT_CRC32;
 			fseek(txfd,0,SEEK_SET);
-			/* every byte counts, NUL too: stop at len or at EOF only */
-			while((cnt++ < len) && ((c = getc(txfd)) != EOF)) { crc = LSZ_UPDATE_CRC32(c,crc); }
+			/*
+			 * Count every byte, including NUL. Stop at the requested
+			 * length or at the end of the file. getc() returns EOF
+			 * both for a real end of file and for a read error, so
+			 * the two cases are separated with ferror() below.
+			 */
+			while(cnt++ < len) {
+				c = getc(txfd);
+				if(c == EOF) {
+					/*
+					 * A CRC of the bytes read before an I/O error
+					 * would be a lie: the receiver could skip or
+					 * accept a file that was never fully checked.
+					 * ZFERR tells the peer the file is postponed
+					 * and leaves it in the outbound.
+					 */
+					if(ferror(txfd)) {
+						write_log("zmodem: read error while answering ZCRC for %s", f->name);
+						clearerr(txfd);
+						fseek(txfd,0,SEEK_SET);
+						ls_storelong(ls_txHdr,0);
+						if((rc=ls_zsendhhdr(ZFERR,4,ls_txHdr))<0) return rc;
+						return ZFERR;
+					}
+					/* Real EOF: the file is shorter than the request. */
+					break;
+				}
+				crc = LSZ_UPDATE_CRC32(c,crc);
+			}
 			clearerr(txfd);
 			fseek(txfd,0,SEEK_SET);
 			crc = LSZ_FINISH_CRC32(crc);
