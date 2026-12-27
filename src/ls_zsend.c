@@ -288,8 +288,10 @@ int ls_zsendfinfo(ZFILEINFO *f, unsigned long sernum, long *pos)
 			len = ls_fetchlong(ls_rxHdr);
 			if(!len) len = f->size;
 			cnt = 0;
+			crc = LSZ_INIT_CRC32;
 			fseek(txfd,0,SEEK_SET);
-			while((cnt++ < len) && ((c = getc(txfd)) > 0)) { crc = LSZ_UPDATE_CRC32(c,crc); }
+			/* every byte counts, NUL too: stop at len or at EOF only */
+			while((cnt++ < len) && ((c = getc(txfd)) != EOF)) { crc = LSZ_UPDATE_CRC32(c,crc); }
 			clearerr(txfd);
 			fseek(txfd,0,SEEK_SET);
 			crc = LSZ_FINISH_CRC32(crc);
