@@ -1,0 +1,8 @@
+# POSIX cksum of the flag lexer/parser sources and the
+# generated files. make compares this stamp before compiling
+# qico. Refresh it only with: sh src/flagparser-stamp.sh regen
+flaglex.l 1240508590 7510
+flagexp.y 1058648121 9050
+flaglex.c 3234667020 108397
+flagexp.c 3360906671 59111
+flagexp.h 697316803 5173

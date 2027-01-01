@@ -42,11 +42,37 @@ Extended `configure` can also pin install paths and turn Perl on:
 
 Binaries: `qico` (sbin), `qcc` / `qctl` (bin).
 
+## Flag lexer and parser
+
+`src/flaglex.l` and `src/flagexp.y` are the grammar. The C files flex and
+bison produce are stored in git so a normal `make` does not have to run
+those tools. After a checkout the timestamps usually match, so `make`
+would otherwise compile whatever C is in the tree even if the grammar
+moved.
+
+`src/flagparser.stamp` holds POSIX `cksum` values for the two sources and
+the three generated files. `make` runs `sh src/flagparser-stamp.sh check`
+before compiling `qico` and stops if any checksum differs. The check uses
+`cksum` and `awk` only.
+
+To refresh the generated files, install flex and bison and run:
+
+```sh
+sh src/flagparser-stamp.sh regen
+```
+
+Commit `flaglex.c`, `flagexp.c`, `flagexp.h` and `flagparser.stamp`
+together. `make` does not rebuild those C files from the grammar: a
+mismatch stops the build and leaves the tree as it is. Do not delete the
+generated files and rely on `make` to recreate them.
+
 ## Other Unixes
 
 Only package names and the make binary change. Do not cross-compile:
-`configure` runs native test programs (`AC_TRY_RUN`). Leave the shipped
-`src/flaglex.c` / `src/flagexp.c` alone unless you mean to regenerate them.
+`configure` runs native test programs (`AC_TRY_RUN`). `make` compiles the
+shipped `src/flaglex.c`, `src/flagexp.c` and `src/flagexp.h` after checking
+`src/flagparser.stamp`. Leave those files alone unless you regenerate them
+with `sh src/flagparser-stamp.sh regen`.
 
 ### Fedora (`dnf`)
 
@@ -94,10 +120,11 @@ ncurses is optional and is not installed for this recipe. Two things differ
 from Linux:
 
 - Use **gmake**; the system `make` is not GNU make.
-- Remove the shipped `src/flaglex.c`, `src/flagexp.c` and `src/flagexp.h`
-  before compiling. flex and bison are installed, so make regenerates
-  whichever of the pair looks older, and a half-regenerated pair fails to
-  link (`flaglex_reset` undefined). Removing all three rebuilds them together.
+- Leave the shipped `src/flaglex.c`, `src/flagexp.c` and `src/flagexp.h`
+  in place. `gmake` checks `src/flagparser.stamp` and stops if those
+  files drifted from `flaglex.l` and `flagexp.y`. Regenerating them is
+  `sh src/flagparser-stamp.sh regen`, not deleting the C and hoping
+  `gmake` rebuilds it.
 
 NetBSD's `/bin/sh` is not bash; the commands below are plain POSIX sh.
 Package installation and `gmake install` need root (`su root -c '...'`).
@@ -115,7 +142,6 @@ cd qico
 
 ./autogen.sh
 ./configure --prefix=/usr/local --enable-binkp
-rm -f src/flaglex.c src/flagexp.c src/flagexp.h
 gmake -j"$(sysctl -n hw.ncpu)"
 su root -c 'gmake install'
 ```
@@ -141,7 +167,6 @@ export LDFLAGS="-L/usr/pkg/lib -Wl,-R/usr/pkg/lib"
 
 ./autogen.sh
 ./configure --prefix=/usr/local --enable-binkp
-rm -f src/flaglex.c src/flagexp.c src/flagexp.h
 gmake -j"$(sysctl -n hw.ncpu)"
 su root -c 'gmake install'
 ```

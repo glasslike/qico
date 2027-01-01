@@ -57,13 +57,13 @@ step "Generate configure and Makefiles"
 ./autogen.sh
 step "Configure with BinkP and Perl"
 ./configure --prefix=/usr/local --enable-binkp --enable-perl
-# The .l/.y in the tree define flaglex_reset. The shipped flaglex.c and
-# flagexp.c do not. flex and bison are installed, so make will rebuild
-# whichever input looks newer. Rebuilding only the parser leaves
-# flaglex_reset undefined and the link fails. Drop both outputs first
-# so they are regenerated as a pair.
-step "Regenerate lexer and parser together"
-rm -f src/flaglex.c src/flagexp.c src/flagexp.h
+# Compile the lexer and parser stored in git. make compares
+# src/flagparser.stamp with flaglex.l, flagexp.y and the generated
+# files, and stops if they drifted. Do not delete the generated files
+# here: make would rebuild the C without writing a new stamp, and the
+# check would then fail.
+step "Check flag parser stamp"
+sh src/flagparser-stamp.sh check
 
 step "Compile"
 make -j"$(nproc)"

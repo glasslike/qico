@@ -9,6 +9,8 @@ qconf.c
 flagexp.c
 flagexp.h
 flaglex.c
+flagparser-checked
+flagparser.stamp.tmp
 ver.c
 ver.h
 Makefile
