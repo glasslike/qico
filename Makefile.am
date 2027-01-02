@@ -6,16 +6,7 @@ EXTRA_DIST = FAQ Changes autogen.sh \
 	qico.conf.sample qico.substs.sample qico.passwd.sample \
 	qico.spec \
 	freebsd/Makefile        freebsd/pkg-install \
-	freebsd/pkg-descr       freebsd/pkg-plist \
-	debian/README.Debian		debian/qico-common.postinst \
-	debian/changelog		debian/qico-common.postrm \
-	debian/compat			debian/qico-qcc.dirs \
-	debian/control			debian/qico-qcc.install \
-	debian/copyright		debian/qico.dirs \
-	debian/qico-common.dirs		debian/qico.install \
-	debian/qico-common.docs		debian/rules \
-	debian/qico-common.init		debian/services \
-	debian/qico-common.install
+	freebsd/pkg-descr       freebsd/pkg-plist
 
 # Bake the configure-time git stamp into the tarball so a git-less
 # extract still gets a real date, a -dev build still gets its commit
@@ -34,8 +25,3 @@ dist-hook:
 
 distclean-hook:
 	-rm -rf $(top_builddir)/autom4te.cache
-
-deb: debian/rules debian/control
-	debian/rules binary
-
-.PHONY: deb
