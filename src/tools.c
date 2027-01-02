@@ -260,9 +260,9 @@ char *mapname(char *fn, char *map, size_t size)
 
 char *qbasename(const char *name)
 {
-	char *p = strrchr( name, '/' );
+	const char *p = strrchr( name, '/' );
 
-	return p ? p + 1 : (char *) name;
+	return (char *) ( p ? p + 1 : name );
 }
 
 
@@ -339,7 +339,10 @@ int islocked(const char *pidfn)
 			return 1; /* File exists with zero size */
 
 		fseeko( f, (off_t) 0, SEEK_SET );
-		fscanf( f, "%ld", &pid );
+		if ( fscanf( f, "%ld", &pid ) != 1 || pid <= 0 ) {
+			fclose( f );
+			return 1; /* No pid in the file: locked, as with zero size */
+		}
 		fclose( f );
 		if ( kill( (pid_t) pid, 0) && ( errno == ESRCH ))
 			lunlink( pidfn );
@@ -377,7 +380,11 @@ int lockpid(const char *pidfn)
 		return 0;
 
 	snprintf( pidbuf, 12, "%10d\n", getpid());
-	write( rc, pidbuf, 11);
+	if ( write( rc, pidbuf, 11 ) != 11 ) {
+		close( rc );
+		lunlink( tmpname );
+		return 0;
+	}
 	close( rc );
 
 #ifndef LOCKSTYLE_OPEN

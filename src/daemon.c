@@ -309,9 +309,9 @@ static void daemon_evt(int chld,char *buf,int rc,int mode)
 			break;
 		}
 		if((f=fopen(fname,"r"))) {
-			fscanf(f,"%d",&pid);
+			int got = fscanf(f,"%d",&pid);
 			fclose(f);
-			if(kill(pid,SIGHUP)<0&&errno==ESRCH)lunlink(fname);
+			if(got==1&&pid>0&&kill(pid,SIGHUP)<0&&errno==ESRCH)lunlink(fname);
 		}
 		} break;
 	    case QR_POLL:

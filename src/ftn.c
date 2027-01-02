@@ -413,7 +413,8 @@ int whattype(const char *fn)
 {
 	static char	*ext[] = {"su","mo","tu","we","th","fr","sa","pkt","req"};
 	register int	i;
-	char		*p, low;
+	const char	*p;
+	char		low;
 
 	if ( !fn )
 		return IS_ERR;

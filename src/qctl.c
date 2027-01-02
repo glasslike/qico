@@ -392,7 +392,11 @@ int main(int argc, char **argv,char **envp)
             lkfs=kfs;
             memset(filename,0,MAX_PATH);
             if(argv[optind][0]!='/') {
-                getcwd(filename, MAX_PATH-1);xstrcat(filename, "/", MAX_PATH);
+                if(!getcwd(filename, MAX_PATH-1)) {
+                    write_log("can't get the current directory: %s. %s skipped",strerror(errno),argv[optind]);
+                    continue;
+                }
+                xstrcat(filename, "/", MAX_PATH);
             }
             xstrcat(filename, argv[optind], MAX_PATH);
             if(access(filename,R_OK) == -1) {

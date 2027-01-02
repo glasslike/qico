@@ -164,19 +164,17 @@ static int comp_idxent(const void *a, const void *b)
 
 static int ndl_ext(const char *s)
 {
-	char *p, *q;
+	const char *p;
 
 	if ( !s || !*s )
 		return -1;
 	if ( !( p = strchr( s, ',' )))
 		return -1;
-	q = strchr( ++p, ',' );
-	if ( q )
-		*q = 0;
-	if ( !*p )
+	p++;
+	/* an empty field; atoi() stops at the next comma itself */
+	if ( !*p || *p == ',' )
 		return -1;
-	else
-		return atoi( p );
+	return atoi( p );
 }
 
 

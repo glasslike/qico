@@ -129,7 +129,7 @@ int facilities_levels[256];
 #endif
 
 
-static int parsefacorprio(char *f, SLNCODE *names)
+static int parsefacorprio(const char *f, SLNCODE *names)
 {
 	int i = 0;
 
@@ -145,7 +145,8 @@ static int parsefacorprio(char *f, SLNCODE *names)
 int log_init(const char *logname, const char *ttyname)
 {
 	FILE	*log_f;
-	char	*n, fac[30], *prio;
+	char	*n, fac[30];
+	const char *prio;
 	int	fc;
 	size_t	len;
 

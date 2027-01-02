@@ -536,10 +536,7 @@ static char	**Argv = NULL;		/* pointer to argument vector */
 static char	*LastArgv = NULL;	/* end of argv */
 
 void
-initsetproctitle(argc, argv, envp)
-	int argc;
-	char **argv;
-	char **envp;
+initsetproctitle(int argc, char **argv, char **envp)
 {
 	register int i;
 	extern char **environ;

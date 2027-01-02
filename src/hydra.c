@@ -263,7 +263,7 @@ static struct _h_flags h_flags[] = {
 /*---------------------------------------------------------------------------*/
 static void hydra_msgdev(byte *data, word len)
 {       /* text is already NUL terminated by calling func hydra_devrecv() */
-    len = len;
+    (void) len;
     write_log( "HydraMsg: %s",data );
 }/*hydra_msgdev()*/
 
