@@ -1488,6 +1488,11 @@ static int binkp_save_error(BPS *bp)
  * again. Anything short stays in inbound/tmp and is not acknowledged.
  * Publishing it would hand the tosser a truncated packet.
  *
+ * M_EOB does not close a short file. binkd before 2008, asked with M_GET
+ * for a file it has sent in full, answers M_FILE, M_EOB and only then
+ * the data. The file stays open and the session waits for the rest; a
+ * peer that sends nothing more runs into the usual timeout.
+ *
  * ND parks a file when its last byte arrives. The next M_FILE or
  * M_EOB is the proof that M_GOT got there, so a file still open
  * at that point (an empty one has no data frame) is published
@@ -1499,8 +1504,6 @@ static int binkp_recv_abandon(BPS *bp, int eob)
 	char	tmp[512];
 
 	/* Both the next file and M_EOB confirm a finished receive. */
-	(void) eob;
-
 	if ( rxunpark() != FOP_OK ) {
 		write_log( "Binkp: can't publish held file" );
 		return binkp_save_error( bp );
@@ -1546,6 +1549,12 @@ static int binkp_recv_abandon(BPS *bp, int eob)
 			else
 				msgs( BPM_GOT, "%s", tmp );
 		}
+	} else if ( eob ) {
+		DEBUG(('B',1,"M_EOB before the end of \"%s\" (%lu of %lu), waiting for data",
+			recvf.fname ? recvf.fname : "file",
+			(unsigned long) bp->rxpos,
+			(unsigned long) recvf.ftot ));
+		return 1;
 	} else {
 		write_log( "Binkp: \"%s\" closed unfinished (%lu of %lu)",
 			recvf.fname ? recvf.fname : "file",
@@ -2786,7 +2795,8 @@ int binkpsession(int mode, ftnaddr_t *remaddr)
 
 		bps->rc = S_OK;
 
-		if ( bps->sent_eob && bps->recv_eob ) {
+		/* A file still open after M_EOB: its data is on the way. */
+		if ( bps->sent_eob && bps->recv_eob && !bps->recv_file ) {
 			DEBUG(('B',4,"mib=%d", bps->mib));
 			/* Binkp/1.0, or an empty batch (fewer than 3 msgs): the
 			 * session is finished. A non-empty binkp/1.1 batch with
