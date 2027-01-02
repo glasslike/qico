@@ -335,8 +335,10 @@ int islocked(const char *pidfn)
 	long pid;
 
 	if (( f = fopen( pidfn, "rt" ))) {
-		if ( filesize( pidfn ) == 0 )
+		if ( filesize( pidfn ) == 0 ) {
+			fclose( f );
 			return 1; /* File exists with zero size */
+		}
 
 		fseeko( f, (off_t) 0, SEEK_SET );
 		fscanf( f, "%ld", &pid );
