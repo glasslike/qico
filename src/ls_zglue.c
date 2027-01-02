@@ -97,6 +97,7 @@ int zmodem_receive(char *c, int canzap) {
 	int save_abort = 0;
 	int opts = LSZ_OPTCRC32|LSZ_OPTSKIPGUARD;
 
+	(void) c;
 	DEBUG(('Z',1,"zmodem_receive"));
 	switch(canzap & 0x00FF) {
 	case 2:
@@ -142,7 +143,7 @@ int zmodem_receive(char *c, int canzap) {
 			ls_zdonereceiver();
 			return LSZ_OK;
 		case ZFILE:
-			if(-1 == f.filesleft) {
+			if((unsigned long) -1 == f.filesleft) {
 				write_log("zmodem: file %s information bad, skip it",f.name);
 				frame = ZSKIP;
 			} else {

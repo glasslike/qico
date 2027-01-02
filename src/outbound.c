@@ -1098,6 +1098,7 @@ static void floflist(flist_t **fl, char *flon)
                 case ' ': /* filename starting with directive */
                     p++;
 
+                    /* fall through */
                 default:
                     if (( m = mappath( p )) && *m )
                         p = m;

@@ -173,7 +173,7 @@ int rxopen(char *name, time_t rtime, off_t rsize, FILE **f)
 	int rc;
 
 	rx_prevcps = ( recvf.start && ( time( NULL ) - recvf.start > 2 ))
-		? recvf.cps : effbaud / 10;
+		? recvf.cps : (int) ( effbaud / 10 );
 
 	if(!name || !*name) return FOP_ERROR;
 	xstrcpy(bn, qbasename(name), MAX_PATH);
@@ -569,7 +569,7 @@ FILE *txopen(char *tosend, char *sendas)
 {
 	FILE *f;
 	struct stat sb;
-	int prevcps = (sendf.start&&(time(NULL)-sendf.start>2))?sendf.cps:effbaud/10;
+	int prevcps = (sendf.start&&(time(NULL)-sendf.start>2))?sendf.cps:(int)(effbaud/10);
 	char *tmp = NULL;
 	int rewritten = 0;
 

@@ -102,6 +102,7 @@ int parseftnaddr(const char *s, ftnaddr_t *a, const ftnaddr_t *b, int wc)
 					xfree(a->d);
 					a->d=xstrdup(p+1);
 				}
+				/* fall through */
 			case '\n': case '\r':
 			case ' ': case '\t':
 			case '\0':

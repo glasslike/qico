@@ -662,6 +662,7 @@ int binkp_devfree(void)
 
 int binkp_devsend(byte *str, word len)
 {
+	(void) len; /* str ends with NUL */
 	if ( bps->opt_cht == O_YES ) {
 		msgs( BPM_CHAT, "%s", (char *) str );
 		return 1;
@@ -1708,6 +1709,7 @@ static int M_file(BPS *bp, byte *arg)
 		 */
 		write_log( "Binkp: error open file for write \"%s\"", recvf.fname );
 
+		/* fall through */
 	case FOP_SUSPEND:
 		DEBUG(('B',2,"trying to suspend file \"%s\"", recvf.fname ));
 		msgs( BPM_SKIP, "%s %lu %s", bp->rfname, (long) recvf.ftot, bp->rftime );
@@ -1936,6 +1938,7 @@ static int M_ok(BPS *bp, byte *arg)
  */
 static int M_eob(BPS *bp, byte *arg)
 {
+	(void) arg;
 	DEBUG(('B',3,"EOB"));
 
 	/*
@@ -2233,6 +2236,7 @@ static int M_chat(BPS *bp, byte *arg)
 
 static int M_template(BPS *bp, byte *arg)
 {
+	(void) bp; (void) arg;
 	/* char *buf = (char *) arg; */
 	return 0;
 }
@@ -2317,7 +2321,7 @@ static int binkp_send(BPS *bp)
 					qpfsend();
 				}
 				
-				if ( rc < BP_BLKSIZE && bp->txpos == sendf.ftot ) {
+				if ( rc < BP_BLKSIZE && bp->txpos == (size_t) sendf.ftot ) {
 					bp->wait_got = 1;
 					bp->send_file = 0;
 				}
@@ -2446,13 +2450,13 @@ static int store_data(BPS *bp)
 
 		qpfrecv();
         
-		if ( bp->rxpos > (int) recvf.ftot ) {
+		if ( bp->rxpos > (size_t) recvf.ftot ) {
 			bp->recv_file = 0;
 			write_log( "Binkp: got too many data (%lu of %lu expected)",
 				(long) bp->rxpos, (long) recvf.ftot );
 			rxclose( &rxfd, FOP_SUSPEND );
 			msgs( BPM_SKIP, "%s", tmp );
-		} else if ( bp->rxpos == (int) recvf.ftot) {
+		} else if ( bp->rxpos == (size_t) recvf.ftot) {
 			return binkp_recv_complete( bp, tmp );
 		}
 	}

@@ -310,7 +310,7 @@ char *qver(int w)
 
 unsigned long sequencer(void)
 {
-	if ( seq == 0xFFFFFFFFUL || time( NULL ) > seq )
+	if ( seq == 0xFFFFFFFFUL || (unsigned long) time( NULL ) > seq )
 		seq = time( NULL );
         else
         	seq++;
@@ -524,7 +524,7 @@ int qscandir(const char *dirname, char ***namelist, int nodir,
 		 * Check to make sure the array has space left and
 		 * realloc the maximum size.
 		 */
-		if ( nitems >= arraysz ) {
+		if ( nitems >= (size_t) arraysz ) {
 			const int inc = 4;	/* increase by this much */
 			char **names2;
 

@@ -519,9 +519,9 @@ void log_rinfo(ninfo_t *e)
     if(t->tm_mday!=mt.tm_mday||t->tm_mon!=mt.tm_mon||t->tm_year!=mt.tm_year)
         write_log("   date: %02d/%02d/%04d",t->tm_mday,t->tm_mon+1,t->tm_year+1900);
     if(e->holded&&!e->files&&!e->netmail)write_log(" for us: %d%c on hold",
-        SIZES(e->holded),SIZEC(e->holded));
+        SIZES((dword)e->holded),SIZEC(e->holded));
     else if(e->files||e->netmail)write_log(" for us: %d%c mail, %d%c files",
-        SIZES(e->netmail),SIZEC(e->netmail),SIZES(e->files),SIZEC(e->files));
+        SIZES((dword)e->netmail),SIZEC(e->netmail),SIZES((dword)e->files),SIZEC(e->files));
 }
 
 /*
@@ -628,6 +628,7 @@ static int emsisession(int originator, ftnaddr_t *calladdr, int speed)
     falist_t *pp = NULL;
     qitem_t *q = NULL;
     
+    (void) speed;
     was_req = 0;
     got_req = 0;
     receive_callback = receivecb;
@@ -1060,6 +1061,7 @@ static int emsisession(int originator, ftnaddr_t *calladdr, int speed)
 
 static RETSIGTYPE sessalarm(int sig)
 {
+    (void) sig;
     signal( SIGALRM, SIG_DFL );
     write_log("session limit of %d minutes is over", cfgi( CFG_MAXSESSION ));
     tty_gothup = HUP_SESLIMIT;
@@ -1203,6 +1205,7 @@ int session(int originator, int type, ftnaddr_t *calladdr, int speed)
                 return S_REDIAL | S_ADDTRY;
             }
 
+            /* fall through */
         case SESSION_EMSI:
             rc = emsisession( originator, calladdr, speed );
             break;
@@ -1249,8 +1252,8 @@ int session(int originator, int type, ftnaddr_t *calladdr, int speed)
      */
     write_log( "total: %d:%02d:%02d online, %lu%c sent, %lu%c received",
         sest/3600, sest % 3600 / 60, sest % 60,
-        (long) SIZES((long) ( sendf.toff - sendf.stot )), SIZEC( sendf.toff - sendf.stot ),
-        (long) SIZES((long) ( recvf.toff - recvf.stot )), SIZEC( recvf.toff - recvf.stot ));
+        (long) SIZES((dword) ( sendf.toff - sendf.stot )), SIZEC( sendf.toff - sendf.stot ),
+        (long) SIZES((dword) ( recvf.toff - recvf.stot )), SIZEC( recvf.toff - recvf.stot ));
 
     {
         const ftnaddr_t *id = session_id_addr( calladdr );

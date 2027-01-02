@@ -269,12 +269,12 @@ int ls_zsendfinfo(ZFILEINFO *f, unsigned long sernum, long *pos)
 		case ZFERR:		/* Refuse */
 			/* Check for double-skip protection */
 			sn = ls_fetchlong(ls_rxHdr);
-			if(ls_SkipGuard && sn && sn == sernum - 1) {	/* Here is skip protection */
+			if(ls_SkipGuard && sn && (unsigned long) sn == sernum - 1) {	/* Here is skip protection */
 				DEBUG(('Z',1,"ls_zsendfinfo: double-skip protection! for %d, %s (this file: %d, got: %d, ls_SN: %d)",rc,LSZ_FRAMETYPES[rc+LSZ_FTOFFSET],sernum,sn,ls_SerialNum));
 				ls_storelong(ls_txHdr,0);
 				if((rc=ls_zsendhhdr(ZNAK,4,ls_txHdr))<0) return rc;
 				break;								/* We don't need to skip this file */
-			} else if(sn != sernum) {
+			} else if((unsigned long) sn != sernum) {
 				DEBUG(('Z',1,"ls_zsendfinfo: turn off double-skip protection in %d, %s (%d)",rc,LSZ_FRAMETYPES[rc+LSZ_FTOFFSET],sn));
 				ls_SkipGuard = 0;
 			}

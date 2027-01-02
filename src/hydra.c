@@ -152,7 +152,7 @@ typedef dword              h_timer;
 #define h_timer_reset()    timer_reset()
 #define h_timer_get()      timer_start()			/*AGL:15jul93*/
 
-#define h_timer_expired_agl(t,now) ((now) > (t))		/*AGL:15jul93*/
+#define h_timer_expired_agl(t,now) ((time_t) (now) > (time_t) (t))		/*AGL:15jul93*/
 
 #define inteli(x) (x)
 #define intell(x) (x)
@@ -1711,9 +1711,8 @@ int hydra_send(char *txpathname, char *txalias)
                      break;
                  }
 
-                 /* fallthrough to HTX_EOF */
-
             /*---------------------------------------------------------*/
+                 /* fall through */
             case HTX_EOF:
                  hydra_putlong( txbufin, (dword) txPos );
                  txpkt((word) LONGx1, HPKT_EOF);
@@ -2542,7 +2541,7 @@ int hydra_send(char *txpathname, char *txalias)
 			PUTSTR( abortstr );
 			tnow = timer_set( 2 );
 
-			while( !timer_expired( tnow ))
+			while( !timer_expired( (time_t) tnow ))
 				if ( GETCHAR( 1 ) == H_DLE && ( tty_gothup != HUP_LINE ))
 					tnow = timer_set( 2 );
 
