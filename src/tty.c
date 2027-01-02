@@ -80,6 +80,10 @@
 #ifdef HAVE_SYS_IOCTL_H
 #include <sys/ioctl.h>
 #endif
+#ifdef HAVE_SYS_SOCKET_H
+#include <sys/socket.h>
+#endif
+#include "clserv.h"
 #include "tty.h"
 
 
@@ -278,11 +282,16 @@ int tty_status = TTY_SUCCESS;
  * Return values: number of fds are ready or -1 on error (errno in tty_error).
  *    rd - true if stdin is ready
  *    wd - true if stdout is ready
+ *
+ * A wait for input also watches the control socket (ssock): a command of
+ * qcc (hangup, skip, chat) is taken by getevt() when it comes, not after
+ * the next data of the link or the timeout. The result is then positive
+ * with rd and wd false: look at tty_gothup and wait again.
  */
 int tty_select(boolean *rd, boolean *wd, struct timeval *tval)
 {
 	fd_set	rfd, wfd;
-	int rc;
+	int rc, ctl = -1, maxfd = tty_fd;
 
 	DEBUG(('T',2,"tty_select"));
 
@@ -291,6 +300,12 @@ int tty_select(boolean *rd, boolean *wd, struct timeval *tval)
 	if ( rd && *rd ) {
 		FD_SET( tty_fd, &rfd );
 		*rd = FALSE;
+		/* xsend_cb is NULL when there is no queue manager */
+		if ( xsend_cb && ssock >= 0 && ssock != tty_fd ) {
+			ctl = ssock;
+			FD_SET( ctl, &rfd );
+			maxfd = MAX( maxfd, ctl );
+		}
 	}
 	if ( wd && *wd ) {
 		FD_SET( tty_fd, &wfd );
@@ -298,7 +313,7 @@ int tty_select(boolean *rd, boolean *wd, struct timeval *tval)
 	}
     
 	tty_error = 0;
-	rc = select( tty_fd + 1, &rfd, &wfd, NULL, ( tval ? tval : NULL ));
+	rc = select( maxfd + 1, &rfd, &wfd, NULL, ( tval ? tval : NULL ));
 
 	tty_error = errno;
 	tty_status = TTY_SUCCESS;
@@ -319,6 +334,8 @@ int tty_select(boolean *rd, boolean *wd, struct timeval *tval)
 			*rd = TRUE;
 		if ( wd && FD_ISSET( tty_fd, &wfd ))
 			*wd = TRUE;
+		if ( ctl >= 0 && FD_ISSET( ctl, &rfd ))
+			getevt();
 	}
 
 	DEBUG(('T',2,"tty_select: fd=%d rc=%i (rd=%s, wd=%s)", tty_fd, rc, FDS( rd ), FDS( wd )));
@@ -341,7 +358,9 @@ int tty_hasinbuf(void)
  */
 int tty_hasdata(int sec, int usec)
 {
-	boolean		rd = TRUE;
+	boolean		rd;
+	int		rc;
+	time_t		now, start = time( NULL );
 	struct timeval	tv;
 
 	DEBUG(('T',5,"tty_hasdata"));
@@ -351,7 +370,17 @@ int tty_hasdata(int sec, int usec)
 
 	tv.tv_sec = sec;
 	tv.tv_usec = usec;
-	return ( tty_select( &rd, NULL, &tv ) > 0 && rd );
+	for( ;; ) {
+		rd = TRUE;
+		rc = tty_select( &rd, NULL, &tv );
+		if ( rc <= 0 || rd || tty_gothup )
+			return ( rc > 0 && rd );
+		/* only a command of qcc: wait for the rest of the time */
+		now = time( NULL );
+		tv.tv_sec = ( now > start && sec > now - start ) ? sec - ( now - start )
+			: ( now > start ? 0 : sec );
+		tv.tv_usec = 0;
+	}
 }
 
 
