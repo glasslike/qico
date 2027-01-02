@@ -372,7 +372,7 @@ void write_debug_log(unsigned char facility, int level, const char *fmt, ...)
 	snprintf( str, 16, "DBG_%c%02d: ", facility, level );
 
 	/* make string in buffer */
-	va_start(args, (const char *) fmt);
+	va_start(args, fmt);
 	vsnprintf( str + strlen( str ), sizeof( str ) - strlen( str ), fmt, args );
 	va_end( args );
 
